@@ -19,7 +19,7 @@ test('completes the seeded maze with keyboard and starts a fresh round', async (
   await expect(page.getByText('Market powered!')).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(page.getByText('Market powered!')).toBeHidden();
-  await expect(page.getByRole('status')).toContainText('direction buttons');
+  await expect(page.locator('#status')).toContainText('direction buttons');
   expect(errors).toEqual([]);
 });
 
@@ -43,4 +43,67 @@ test('completes the round using touch direction buttons on a phone viewport', as
   } finally {
     await page.close();
   }
+});
+
+test('switches the written and spoken prompt together and replays the selected language', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#maze canvas')).toBeVisible();
+  const clip = page.locator('#prompt-audio');
+
+  const english = page.waitForResponse(/\/en-gb-b(?:-[^/]+)?\.wav$/);
+  await page.getByRole('button', { name: 'Hear the letter' }).click();
+  expect((await english).ok()).toBe(true);
+  await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('sv-SE');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'sv-SE');
+  await expect(page.locator('#objective')).toHaveText('Hitta energikuben med bokstaven B.');
+  await expect(clip).toHaveAttribute('src', /sv-se-b(?:-[^/]+)?\.wav$/);
+  const swedish = page.waitForResponse(/\/sv-se-b(?:-[^/]+)?\.wav$/);
+  await page.getByRole('button', { name: 'Hör bokstaven' }).click();
+  expect((await swedish).ok()).toBe(true);
+
+  await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+  const replay = clip.evaluate((audio: HTMLAudioElement) =>
+    new Promise<number>(resolve => {
+      audio.addEventListener('playing', () => resolve(audio.currentTime), { once: true });
+    }),
+  );
+  await page.getByRole('button', { name: 'Hör bokstaven' }).click();
+  expect(await replay).toBeLessThan(0.9);
+  await expect(clip).toHaveAttribute('src', /sv-se-b(?:-[^/]+)?\.wav$/);
+  await expect(page.locator('#objective')).toHaveText('Hitta energikuben med bokstaven B.');
+});
+
+test('only switches language mid-round after the player confirms a restart', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#maze canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Move right' }).click();
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('sv-SE');
+  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en-GB');
+  await expect(page.locator('#objective')).toHaveText('Find the energy cube marked B.');
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('sv-SE');
+  await expect(page.locator('#objective')).toHaveText('Hitta energikuben med bokstaven B.');
+});
+
+test('can replay after the first audio request fails', async ({ page }) => {
+  const prompt = /\/en-gb-b(?:-[^/]+)?\.wav$/;
+  await page.route(prompt, route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto('/');
+  const hear = page.getByRole('button', { name: 'Hear the letter' });
+
+  await hear.click();
+  await expect(page.locator('#audio-status')).toContainText('Try again or read the clue');
+  await expect(page.locator('#objective')).toHaveText('Find the energy cube marked B.');
+
+  const recovered = page.waitForResponse(prompt);
+  await hear.click();
+  expect((await recovered).ok()).toBe(true);
+  await expect.poll(() => page.locator('#prompt-audio').evaluate(
+    (audio: HTMLAudioElement) => audio.currentTime,
+  )).toBeGreaterThan(0);
+  await expect(page.locator('#audio-status')).toBeEmpty();
 });

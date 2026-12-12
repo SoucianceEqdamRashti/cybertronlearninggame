@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,26 +9,38 @@
   <body>
     <main>
       <header class="heading">
-        <p>Neon Market</p>
+        <p id="district">Neon Market</p>
         <h1>Cybertron<br />Learning Quest</h1>
       </header>
       <section class="mission" aria-labelledby="mission-title">
         <div>
           <h2 id="mission-title">Alphabet Hunt</h2>
-          <p id="objective">Find the energy cube marked <strong id="target"></strong>.</p>
+          <p id="objective"></p>
         </div>
         <button id="restart" type="button">New round</button>
       </section>
+      <div class="prompt-controls">
+        <button id="speak" type="button">Hear the letter</button>
+        <label for="language">
+          <span id="language-label">Language</span>
+          <select id="language">
+            <option value="en-GB" lang="en-GB">English</option>
+            <option value="sv-SE" lang="sv-SE">Svenska</option>
+          </select>
+        </label>
+      </div>
+      <audio id="prompt-audio" preload="none"></audio>
+      <p id="audio-status" role="status"></p>
       <div class="board">
         <div id="maze" role="img" aria-label="Neon maze with a repair robot and letter cubes"></div>
         <div id="result" class="result" hidden>
-          <strong>Market powered!</strong>
+          <strong id="completion">Market powered!</strong>
           <button id="again" type="button">Play again</button>
         </div>
       </div>
       <footer>
         <p id="status" role="status">Use the arrow keys or direction buttons to move.</p>
-        <div class="directions" aria-label="Movement controls" role="group">
+        <div id="directions" class="directions" aria-label="Movement controls" role="group">
           <button type="button" class="up" data-direction="up" aria-label="Move up">↑</button>
           <button type="button" class="left" data-direction="left" aria-label="Move left">←</button>
           <button type="button" class="down" data-direction="down" aria-label="Move down">↓</button>

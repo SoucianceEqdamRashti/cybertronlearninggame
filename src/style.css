@@ -51,9 +51,25 @@ h1 {
 
 h2 { font-size: 1rem; margin: 0 0 3px; }
 p { margin: 0; }
-#target { color: #54e6ff; font: bold 1.2em ui-monospace, monospace; }
 
-button {
+.prompt-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.prompt-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#audio-status:not(:empty) { color: #ffd36e; margin-top: 8px; }
+
+button, select {
   min-height: 48px;
   padding: 0 12px;
   border: 1px solid #926ed8;
@@ -68,7 +84,7 @@ button {
 
 button:hover { background: #4a3470; }
 button:active { background: #624497; }
-button:focus-visible { outline: 3px solid #54e6ff; outline-offset: 3px; }
+button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline-offset: 3px; }
 
 .board {
   position: relative;

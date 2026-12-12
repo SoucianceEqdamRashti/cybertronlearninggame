@@ -15,9 +15,11 @@ export const directions = ['up', 'left', 'down', 'right'] as const;
 export type Direction = (typeof directions)[number];
 type Cube = Readonly<{ tile: Tile; letter: string }>;
 
+const alphabetHuntTarget = 'B';
+
 type Round = Readonly<{
   player: Tile;
-  target: string;
+  target: typeof alphabetHuntTarget;
   cubes: readonly Cube[];
   status: 'playing' | 'retry' | 'complete';
 }>;
@@ -30,7 +32,7 @@ const offsets: Record<Direction, Tile> = {
 };
 
 const spawn = { x: 1, y: 1 };
-const letters = ['B', 'D', 'P', 'R'];
+const letters = [alphabetHuntTarget, 'D', 'P', 'R'];
 const answerTiles = [
   { x: 5, y: 1 }, { x: 11, y: 1 }, { x: 7, y: 3 }, { x: 3, y: 3 },
   { x: 1, y: 5 }, { x: 11, y: 5 }, { x: 3, y: 7 }, { x: 9, y: 7 },
@@ -47,7 +49,7 @@ export function createRound(seed: number): Round {
     const [tile] = availableTiles.splice(index, 1);
     return { tile, letter };
   });
-  return { player: spawn, target: letters[0], cubes, status: 'playing' };
+  return { player: spawn, target: alphabetHuntTarget, cubes, status: 'playing' };
 }
 
 export function move(round: Round, direction: Direction): Round {

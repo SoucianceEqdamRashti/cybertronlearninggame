@@ -2,7 +2,9 @@
 
 The first playable increment is an Alphabet Hunt round in Neon Market. Guide the repair robot to the energy cube marked **B** with the arrow keys or the on-screen direction buttons. Select **New round** to change the cube placement.
 
-The [approved design and release plan](docs/design.md) describe the remaining Alphabet Hunt work and the later learning modes. This increment uses a written English prompt and one authored maze.
+Choose **English** or **Svenska** for the game text and prompt. Select **Hear the letter** or **Hör bokstaven** to hear the current clue again. If you change languages after moving, the game asks before restarting the round.
+
+The [approved design and release plan](docs/design.md) describe the remaining Alphabet Hunt work and the later learning modes. This increment has one authored maze and bundled synthetic B prompts in both languages. The [audio provenance](docs/prompt-audio.md) records how those clips were made.
 
 ## Run locally
 
