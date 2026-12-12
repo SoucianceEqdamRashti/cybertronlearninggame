@@ -194,13 +194,13 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   .heading { grid-area: heading; margin-bottom: 4px; }
   .heading h1 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
   .heading br { display: none; }
-  .control-panel { grid-area: controls; display: block; }
+  .control-panel { grid-area: controls; display: flex; flex-direction: column; gap: 12px; }
   .board {
     grid-area: board;
     width: min(100%, 1010px, max(560px, calc((100svh - 112px) * 1.4444)));
     margin: 0;
   }
-  footer { margin-top: 12px; align-items: start; flex-direction: column; }
+  footer { order: -1; align-items: start; flex-direction: column; }
   .mode-cards { grid-template-columns: 1fr; }
   .mode-cards label { grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding-right: 28px; }
   .mode-icon { grid-row: span 2; }
