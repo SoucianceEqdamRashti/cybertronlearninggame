@@ -14,7 +14,7 @@ Build `7e99b0661746915faa43` is available in `dist/` and in the ignored local ar
 - Playwright Chromium 149.0.7827.55 passed 37 scenarios in an earlier run, with two Windows Edge snapshot cases skipped. Automated playthroughs of the tutorial, English Word Builder, Swedish Ordbygge and Number Mission are packaged in `.local/release/playthrough-videos.zip`. The recordings show screen activity in build `41d29ea520958c19a528`, before the desktop selector columns were widened.
 - Independent route verification checked 4,284 exercise stages from 8,568 origins, including spawn and the preceding correct pickup, for routes that reach the answer without exhausting the retry allowance.
 
-The source is in the shared repository working tree. A Git remote and hosted release are pending. Fluent-language and physical-device acceptance remain open.
+The build evidence above was collected locally. The GitHub Pages workflow records the public URL, Git commit and hosted build ID in its deployment summary. Fluent-language and physical-device acceptance remain open.
 
 ## Checks requiring a device or reviewer
 
