@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 2,
+  "title": "Alphabet Hunt first playable release",
+  "readiness": "draft",
+  "sourceRefs": [
+    "instructions.txt",
+    "docs/design.md"
+  ],
+  "coveragePolicy": {
+    "path": "coverage-policy.yaml",
+    "status": "not-applicable",
+    "sha256": null
+  },
+  "requirements": [
+    {
+      "id": "AH-MATCH",
+      "pattern": "event-driven",
+      "statement": "When the player collects the cube matching the active letter-name prompt, the game shall advance the exercise exactly once.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "the maze contains a correct cube for the current prompt"
+      ],
+      "observableOutcomes": [
+        "the next exercise appears once and the score is credited once"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-MATCH-AC1",
+          "given": [
+            "the maze contains a correct cube for the current prompt"
+          ],
+          "when": "the player overlaps the correct cube across two simulation ticks",
+          "then": "the next exercise appears once and the score is credited once",
+          "evidence": "Vitest pickup tests and Playwright bilingual completion flows"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "A duplicate pickup can corrupt score and progression."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player collects the cube matching the active letter-name prompt",
+        "response": "advance the exercise exactly once"
+      }
+    },
+    {
+      "id": "AH-MISS",
+      "pattern": "event-driven",
+      "statement": "When the player collects a wrong cube before the fifth mistake in the level, the game shall keep the current exercise active.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "the player has made fewer than four mistakes in the current level"
+      ],
+      "observableOutcomes": [
+        "the target stays available and the next correct collection takes the player to the next exercise"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-MISS-AC1",
+          "given": [
+            "the player has made fewer than four mistakes in the current level"
+          ],
+          "when": "the player collects an incorrect letter",
+          "then": "the target stays available and the next correct collection takes the player to the next exercise",
+          "evidence": "Vitest transition tests and Playwright retry flow"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "Advancing on a wrong answer reinforces the wrong letter."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player collects a wrong cube before the fifth mistake in the level",
+        "response": "keep the current exercise active"
+      }
+    },
+    {
+      "id": "AH-RESET",
+      "pattern": "event-driven",
+      "statement": "When the player makes a fifth wrong pickup in the current level, the game shall restart the current level at its starting state.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "the player has made four mistakes in the current level"
+      ],
+      "observableOutcomes": [
+        "the player returns to the level spawn with zero attempts used, the first exercise active and current-level score reset"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-RESET-AC1",
+          "given": [
+            "the player has made four mistakes in the current level"
+          ],
+          "when": "the player collects another wrong answer",
+          "then": "the player returns to the level spawn with zero attempts used, the first exercise active and current-level score reset",
+          "evidence": "Vitest transition tests and Playwright restart flow"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "The cutoff can reset progress early, late or inconsistently."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player makes a fifth wrong pickup in the current level",
+        "response": "restart the current level at its starting state"
+      }
+    },
+    {
+      "id": "AH-REVIEW",
+      "pattern": "event-driven",
+      "statement": "When the player misses an exercise, the game shall queue that exercise for later practice in the same language and mode.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "at least two exercises are available in the active content pack"
+      ],
+      "observableOutcomes": [
+        "the missed exercise returns after an intervening exercise and retains its locale and mode"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-REVIEW-AC1",
+          "given": [
+            "at least two exercises are available in the active content pack"
+          ],
+          "when": "the player misses an exercise and continues to play",
+          "then": "the missed exercise returns after an intervening exercise and retains its locale and mode",
+          "evidence": "Vitest review scheduling and Playwright persistence flow"
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "rationale": "A lost or mixed review entry defeats reinforcement."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player misses an exercise",
+        "response": "queue that exercise for later practice in the same language and mode"
+      }
+    },
+    {
+      "id": "AH-ROUTE",
+      "pattern": "ubiquitous",
+      "statement": "The game shall provide a legal path from the current starting position to each required pickup and the exit when it becomes available.",
+      "system": "The game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "the level uses an authored maze and any supported seed"
+      ],
+      "observableOutcomes": [
+        "each target for the current stage and the open exit are reachable in the matching gate state"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-ROUTE-AC1",
+          "given": [
+            "the level uses an authored maze and any supported seed"
+          ],
+          "when": "the placement and gate states are generated",
+          "then": "each target for the current stage and the open exit are reachable in the matching gate state",
+          "evidence": "Exhaustive authored layout validation and fast-check seeded properties"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "An unreachable correct answer prevents completing the level."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "response": "provide a legal path from the current starting position to each required pickup and the exit when it becomes available"
+      }
+    },
+    {
+      "id": "AH-RELAXED",
+      "pattern": "state-driven",
+      "statement": "While Relaxed is selected, the game shall allow the player to complete the level without enemies or a time limit.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "a Relaxed level is active"
+      ],
+      "observableOutcomes": [
+        "no enemies are present and elapsed time causes no failure"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-RELAXED-AC1",
+          "given": [
+            "a Relaxed level is active"
+          ],
+          "when": "the player pauses for longer than an arcade round and then finishes",
+          "then": "no enemies are present and elapsed time causes no failure",
+          "evidence": "Vitest mode tests and Playwright relaxed flow"
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "rationale": "Time pressure and enemies change the intended learning experience."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "state": "Relaxed is selected",
+        "response": "allow the player to complete the level without enemies or a time limit"
+      }
+    },
+    {
+      "id": "AH-BUMP",
+      "pattern": "event-driven",
+      "statement": "When an arcade robot bumps the player, the game shall preserve the count of wrong answers.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "the player has four wrong answers in Arcade"
+      ],
+      "observableOutcomes": [
+        "the attempt count remains four and the next wrong answer triggers the reset"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-BUMP-AC1",
+          "given": [
+            "the player has four wrong answers in Arcade"
+          ],
+          "when": "an arcade robot bumps the player",
+          "then": "the attempt count remains four and the next wrong answer triggers the reset",
+          "evidence": "Vitest collision tests and Playwright arcade flow"
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "rationale": "A collision could otherwise erase learning progress."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "an arcade robot bumps the player",
+        "response": "preserve the count of wrong answers"
+      }
+    },
+    {
+      "id": "AH-REPLAY",
+      "pattern": "event-driven",
+      "statement": "When the player activates the repeat prompt control, the game shall replay the active exercise prompt in the selected language.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "an exercise is active or paused and voice is enabled"
+      ],
+      "observableOutcomes": [
+        "the same localized recording starts again and the active exercise stays the same"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-REPLAY-AC1",
+          "given": [
+            "an exercise is active or paused and voice is enabled"
+          ],
+          "when": "the player selects Repeat",
+          "then": "the same localized recording starts again and the active exercise stays the same",
+          "evidence": "Playwright prompt selection and manual real-device audio check"
+        }
+      ],
+      "risk": {
+        "level": "medium",
+        "rationale": "Queued or wrong-language speech can cue the wrong answer."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player activates the repeat prompt control",
+        "response": "replay the active exercise prompt in the selected language"
+      }
+    },
+    {
+      "id": "AH-INPUT",
+      "pattern": "event-driven",
+      "statement": "When the player requests a direction through a supported input, the game shall apply the requested direction at the next legal turn.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "a level contains a reachable junction and the current direction is stable"
+      ],
+      "observableOutcomes": [
+        "each method produces the same legal turn at the junction"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-INPUT-AC1",
+          "given": [
+            "a level contains a reachable junction and the current direction is stable"
+          ],
+          "when": "the player uses the keyboard, directional touch controls or a swipe to request the same direction",
+          "then": "each method produces the same legal turn at the junction",
+          "evidence": "Vitest grid tests and Playwright flows for keyboard, touch and swipe"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "Missed turns or illegal movement compromise playability."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player requests a direction through a supported input",
+        "response": "apply the requested direction at the next legal turn"
+      }
+    },
+    {
+      "id": "AH-PAUSE",
+      "pattern": "state-driven",
+      "statement": "While a level is paused, the game shall preserve the current exercise and simulation state.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "a player is moving and a prompt is active"
+      ],
+      "observableOutcomes": [
+        "elapsed time while paused causes no tile change, pickup or score change"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-PAUSE-AC1",
+          "given": [
+            "a player is moving and a prompt is active"
+          ],
+          "when": "the player pauses, waits and resumes",
+          "then": "elapsed time while paused causes no tile change, pickup or score change",
+          "evidence": "Vitest transition tests and Playwright pause/resume flow"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "Background events may mutate a paused run."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "state": "a level is paused",
+        "response": "preserve the current exercise and simulation state"
+      }
+    },
+    {
+      "id": "AH-RESUME",
+      "pattern": "event-driven",
+      "statement": "When the player resumes a saved level after reloading the browser, the game shall restore the last saved decision point.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "the player has reached a saved exercise boundary and local storage is available"
+      ],
+      "observableOutcomes": [
+        "the saved exercise, attempt count and score resume without a duplicate award"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-RESUME-AC1",
+          "given": [
+            "the player has reached a saved exercise boundary and local storage is available"
+          ],
+          "when": "the player reloads and resumes",
+          "then": "the saved exercise, attempt count and score resume without a duplicate award",
+          "evidence": "Playwright local persistence flow"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "Partial or duplicate restore can corrupt progression."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player resumes a saved level after reloading the browser",
+        "response": "restore the last saved decision point"
+      }
+    },
+    {
+      "id": "AH-LOCALE",
+      "pattern": "event-driven",
+      "statement": "When the player confirms a language change during a level, the game shall return to level selection in the selected language.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "a Swedish run is in progress with prior completed progress"
+      ],
+      "observableOutcomes": [
+        "the English selection shows its own prompts and the prior Swedish completed progress is still available"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-LOCALE-AC1",
+          "given": [
+            "a Swedish run is in progress with prior completed progress"
+          ],
+          "when": "the player confirms switching to English and later returns to Swedish",
+          "then": "the English selection shows its own prompts and the prior Swedish completed progress is still available",
+          "evidence": "Playwright language switch flow and independent content check"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "Switching may leave a mismatched prompt or discard earned progress."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player confirms a language change during a level",
+        "response": "return to level selection in the selected language"
+      }
+    },
+    {
+      "id": "AH-LEVEL",
+      "pattern": "event-driven",
+      "statement": "When the player completes the level, the game shall credit the level completion once.",
+      "system": "the game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "the player has finished the last exercise and reached the exit"
+      ],
+      "observableOutcomes": [
+        "the level remains complete with one reward and unlocks the next level"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-LEVEL-AC1",
+          "given": [
+            "the player has finished the last exercise and reached the exit"
+          ],
+          "when": "the game processes completion and the player reloads",
+          "then": "the level remains complete with one reward and unlocks the next level",
+          "evidence": "Vitest progression tests and Playwright reload flow"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "Repeat triggers or reload may duplicate or lose rewards."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "trigger": "the player completes the level",
+        "response": "credit the level completion once"
+      }
+    },
+    {
+      "id": "AH-ALPHABET",
+      "pattern": "ubiquitous",
+      "statement": "The game shall provide uppercase letter-name content for all letters in each supported alphabet.",
+      "system": "The game",
+      "actors": [
+        "Player"
+      ],
+      "preconditions": [
+        "both content inventories and their audio are ready for review"
+      ],
+      "observableOutcomes": [
+        "Swedish contains A–Z plus Å, Ä and Ö, English contains A–Z, and every entry has an approved matching recording"
+      ],
+      "prohibitedOutcomes": [],
+      "temporalExpectations": [],
+      "failureSemantics": [],
+      "acceptanceCriteria": [
+        {
+          "id": "AH-ALPHABET-AC1",
+          "given": [
+            "both content inventories and their audio are ready for review"
+          ],
+          "when": "the Swedish and English inventories are validated independently",
+          "then": "Swedish contains A–Z plus Å, Ä and Ö, English contains A–Z, and every entry has an approved matching recording",
+          "evidence": "Locale-specific inventory checks and documented fluent review"
+        }
+      ],
+      "risk": {
+        "level": "high",
+        "rationale": "Missing or mislabeled letters teach inaccurate content."
+      },
+      "formalVerification": {
+        "applicability": "not-selected",
+        "drivers": [],
+        "rationale": "The proposed acceptance evidence checks this behavior directly.",
+        "propertyIntent": []
+      },
+      "assumptions": [],
+      "unresolvedQuestionIds": [],
+      "earsClauses": {
+        "response": "provide uppercase letter-name content for all letters in each supported alphabet"
+      }
+    }
+  ],
+  "openQuestions": [],
+  "illustrative": false,
+  "retiredRequirements": []
+}

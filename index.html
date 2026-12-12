@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101224" />
+    <title>Cybertron Learning Quest</title>
+  </head>
+  <body>
+    <main>
+      <header class="heading">
+        <p id="district">Neon Market</p>
+        <h1>Cybertron<br />Learning Quest</h1>
+      </header>
+      <details id="game-menu" class="game-menu">
+        <summary id="game-menu-label">Choose a level</summary>
+        <div class="mode-cards" id="mode-cards"></div>
+        <div class="game-options" id="game-options"></div>
+        <p id="campaign-progress" class="campaign-progress"></p>
+        <p id="offline-status" class="campaign-progress" role="status"></p>
+        <button id="apply-update" type="button" hidden>Apply update</button>
+        <button id="start-level" type="button">Start level</button>
+      </details>
+      <section class="mission" aria-labelledby="mission-title">
+        <div>
+          <h2 id="mission-title">Alphabet Hunt</h2>
+          <p id="objective"></p>
+          <div id="lesson-visual" class="lesson-visual" hidden></div>
+          <p id="word-slots" class="word-slots" hidden></p>
+          <button id="reveal-clue" type="button" hidden>Show written clue</button>
+          <p id="level-progress" hidden></p>
+        </div>
+        <button id="restart" type="button">New round</button>
+      </section>
+      <div class="prompt-controls">
+        <button id="speak" type="button">Hear the letter</button>
+        <button id="pause" type="button">Pause</button>
+        <label for="language">
+          <span id="language-label">Language</span>
+          <select id="language">
+            <option value="en-GB" lang="en-GB">English</option>
+            <option value="sv-SE" lang="sv-SE">Svenska</option>
+          </select>
+        </label>
+        <label for="play-style">
+          <span id="play-style-label">Play style</span>
+          <select id="play-style">
+            <option value="relaxed">Relaxed</option>
+            <option value="arcade">Arcade</option>
+          </select>
+        </label>
+      </div>
+      <details class="audio-settings">
+        <summary id="audio-settings-label">Audio settings</summary>
+        <label for="speech-volume">
+          <span id="speech-volume-label">Spoken clues</span>
+          <input id="speech-volume" type="range" min="0" max="100" step="5" value="100">
+        </label>
+        <label for="effects-volume">
+          <span id="effects-volume-label">Sound effects</span>
+          <input id="effects-volume" type="range" min="0" max="100" step="5" value="100">
+        </label>
+        <label for="music-volume">
+          <span id="music-volume-label">Music</span>
+          <input id="music-volume" type="range" min="0" max="100" step="5" value="35">
+        </label>
+      </details>
+      <audio id="prompt-audio" preload="none"></audio>
+      <audio id="wrong-pickup-audio" preload="none"></audio>
+      <audio id="music-audio" preload="none" loop></audio>
+      <p id="audio-status" role="status"></p>
+      <p id="save-status" role="status"></p>
+      <div class="play-area">
+      <div class="board">
+        <div id="maze" role="img" aria-label="Neon maze with a repair robot and letter cubes"></div>
+        <div id="result" class="result" hidden>
+          <strong id="completion">Market powered!</strong>
+          <p id="round-score" hidden></p>
+          <button id="again" type="button">Play again</button>
+          <button id="back-to-menu" type="button" hidden>Choose a level</button>
+        </div>
+      </div>
+      <footer>
+        <p id="status" role="status">Use the arrow keys, direction buttons or swipe on the maze to move.</p>
+        <div id="directions" class="directions" aria-label="Movement controls" role="group">
+          <button type="button" class="up" data-direction="up" aria-label="Move up">↑</button>
+          <button type="button" class="left" data-direction="left" aria-label="Move left">←</button>
+          <button type="button" class="down" data-direction="down" aria-label="Move down">↓</button>
+          <button type="button" class="right" data-direction="right" aria-label="Move right">→</button>
+        </div>
+      </footer>
+      </div>
+      <section id="tutorial" class="tutorial" aria-labelledby="tutorial-title" hidden>
+        <div>
+          <h2 id="tutorial-title"></h2>
+          <p id="tutorial-instruction" aria-live="polite"></p>
+        </div>
+        <button id="tutorial-skip" type="button"></button>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

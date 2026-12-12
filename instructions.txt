@@ -1,0 +1,86 @@
+Building our Retro Learning Game
+Name of Game: Cybertron Learning Quest
+One line summary: A Pac-Man-inspired maze game where the player controls a little transforming robot or a kpop inspired girl collecting energy cubes in a neon-lit futuristic city. Other robots inspired look like optimus prime, megatron and soundwave are acting instead of the original ghosts.
+
+Game modes:
+1. Alphabet Hunt: The player hears a letter, e.g. "B", and must find the matching letter in the maze. Later levels introduce lowercase letters and letter sounds. More advanced level hear words similar to "Cat" or "Book" and have to find the matching letters. The words should be relevant and at the level for a 6 - 8 year old.
+
+2. Word Builder: The game shows a picture of a cat and says the word aloud. The players collects K → A → T → T for Swedish, or C → A → T for English.
+
+3. Number Mission: A gate shows 3 + 2. The player must collect the energy cube marked 5 to open it. Start with counting and number recognition, then introduce simple addition.
+
+The enemies would be silly malfunctioning robots rather than scary ghosts. Wrong answers could trigger a funny sound and a retry up to 5 times. After 5 times they have to start the level again.
+
+Visually,go with dark backgrounds, chunky 1980s robot sprites, purple and cyan neon, pixel-art cityscapes, and satisfying retro arcade sounds. Different worlds could unlock new robot transformations.
+
+Build it as a browser game so it runs on your laptop, Android phone or tablet, with keyboard and touch controls. No accounts or backend required. A Swedish/English language selector and spoken instructions would be especially useful for a six-year-old. Tech stack should be simple modern web so that it can be played on a computer browser or a tablet/mobile via the browser.
+
+
+## Implementation and quality requirements
+
+The objective is to create a polished, stable and enjoyable educational arcade game for children aged 6–8, not merely a proof of concept. Prioritize gameplay correctness, educational correctness, visual quality and long-term maintainability over implementation speed.
+
+### Planning and architecture
+
+- Before implementation, produce a game design document, technical architecture, proposed visual direction and incremental release plan.
+- Evaluate whether an existing open-source Pac-Man-style repository would provide a meaningful advantage over implementing the maze mechanics from scratch using a mature 2D game engine such as Phaser.
+- Evaluate candidate repositories based on licensing, maintainability, code quality, testability and suitability for mobile devices.
+- Prefer TypeScript with strict typing and a lightweight modern web stack. Avoid unnecessary frameworks and backend infrastructure.
+- Separate game mechanics, educational content, rendering, audio, input handling and persistence.
+- Make educational exercises, difficulty settings and maze layouts data-driven and easily extensible.
+
+### Gameplay and educational design
+
+- Maintain separate arcade and educational difficulty settings.
+- Include a relaxed learning mode without enemies or time pressure.
+- Provide encouraging feedback, progressive hints and opportunities to retry incorrect answers.
+- Reintroduce incorrectly answered exercises to reinforce learning.
+- Ensure all correct answers are reachable within the maze.
+- Support Swedish and English independently, including correct pronunciation, spelling and the complete Swedish alphabet.
+- Distinguish between spoken letter names and phonetic letter sounds.
+- Allow spoken instructions to be repeated at any time.
+- Use age-appropriate vocabulary, mathematics and illustrations.
+- Include multiple worlds, unlockable characters, transformations and collectible achievements.
+
+### Visual and audio quality
+
+- Establish a consistent visual style guide before producing game assets.
+- Use original animated pixel-art characters inspired by 1980s transforming robots, futuristic anime characters and cyberpunk environments.
+- Include idle animations, movement animations, transformations, neon lighting, particle effects and environmental animations.
+- Ensure decorative effects never compromise gameplay readability.
+- Provide independent volume controls for music, sound effects and spoken instructions.
+- Avoid unlicensed third-party copyrighted assets.
+
+### Device support and privacy
+
+- Support modern desktop and mobile browsers, including Edge, Chrome, Android Chrome and Safari.
+- Support keyboard, touchscreen directional controls and swipe gestures.
+- Ensure the game remains usable on different screen sizes and orientations.
+- Save progress, unlocked characters and settings locally.
+- Support offline gameplay where technically feasible.
+- Do not require accounts, advertising, analytics, tracking or backend infrastructure.
+
+### Testing and validation
+
+- Write automated unit tests for educational exercises, scoring, collision detection, progression and game-state transitions.
+- Use property-based tests where appropriate to validate maze reachability, exercise generation and game invariants.
+- Use seeded randomness where needed to support reproducible testing.
+- Write browser-based end-to-end tests for all game modes, menus, progress persistence and input methods.
+- Validate Swedish and English educational content independently.
+- Verify that restarting, pausing, switching languages or resuming a game does not introduce inconsistent game states.
+- Test desktop and mobile layouts and document any scenarios that require manual device testing.
+- Use automated screenshots and visual regression tests for important screens.
+
+### Delivery process
+
+Develop the game incrementally. Every release must have clear acceptance criteria, passing automated tests and a playable implementation before proceeding.
+
+Maintain a Git repository containing the source code, assets, tests, architecture documentation, game design documentation and instructions for running, building and deploying the game.
+
+Do not silently remove features or reduce quality requirements to accelerate delivery. Document significant architectural decisions, limitations and trade-offs.
+
+Use creative freedom for visual details and gameplay enhancements, provided they remain consistent with the educational objectives and intended age group.
+
+Begin with the planning and design phase. Present the proposed architecture, visual direction, repository evaluation and release plan before starting full implementation.
+
+There are sample images in the "Visuals" folder. Use them as inspiration. The overall theme is retro, cyberpunk, transformers, kpop demon hunter-ish.

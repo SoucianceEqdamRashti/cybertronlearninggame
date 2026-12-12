@@ -1,0 +1,80 @@
+name: Publish game to GitHub Pages
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.release.outputs.id }}
+      homepage: ${{ steps.release.outputs.homepage }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Record release ID
+        id: release
+        run: |
+          release=$(sed -nE '1s/^const RELEASE = "([0-9a-f]{20})";$/\1/p' dist/sw.js)
+          test -n "$release"
+          echo "id=$release" >> "$GITHUB_OUTPUT"
+          echo "homepage=$(sha256sum dist/index.html | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Upload Pages artifact
+        if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Verify the published release
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+          RELEASE_ID: ${{ needs.build.outputs.release }}
+          HOMEPAGE_SHA: ${{ needs.build.outputs.homepage }}
+        run: |
+          base_url="${PAGES_URL%/}"
+          if [[ "$base_url" != https://* ]]; then
+            echo 'GitHub Pages did not provide an HTTPS URL.' >&2
+            exit 1
+          fi
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 10 "$base_url/sw.js?release=$RELEASE_ID" -o worker.js &&
+               grep -Fxq "const RELEASE = \"$RELEASE_ID\";" worker.js &&
+               curl -fsS --max-time 10 "$base_url/?release=$RELEASE_ID" -o index.html &&
+               printf '%s  index.html\n' "$HOMEPAGE_SHA" | sha256sum --check --status; then
+              {
+                printf 'Published [%s](%s)\n\n' "$base_url" "$base_url"
+                printf -- '- Commit `%s`\n- Build `%s`\n- Homepage and service worker verified over HTTPS.\n' "$GITHUB_SHA" "$RELEASE_ID"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$attempt" -lt 12 ]; then sleep 5; fi
+          done
+          echo 'The expected release did not become available.' >&2
+          exit 1

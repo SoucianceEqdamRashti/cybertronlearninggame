@@ -424,3 +424,10 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Game development outputs
+.local/
+node_modules/
+dist/
+playwright-report/
+test-results/
