@@ -15,9 +15,13 @@ body {
 
 main {
   width: min(100% - 24px, 584px);
+  display: flex;
+  flex-direction: column;
   margin: auto;
   padding: clamp(18px, 4vw, 36px) 0 max(16px, env(safe-area-inset-bottom));
 }
+.control-panel { display: contents; }
+footer { order: 1; }
 
 .heading { margin-bottom: 20px; }
 .heading p {
@@ -182,8 +186,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
     width: min(100% - 32px, 1400px);
     display: grid;
     grid-template-columns: clamp(216px, 20vw, 300px) minmax(0, 1fr);
-    grid-template-areas: "heading heading" "controls board" "movement board";
-    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "heading heading" "controls board";
     gap: 12px clamp(16px, 1.66vw, 24px);
     align-items: start;
     padding-top: 20px;
@@ -191,13 +194,13 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   .heading { grid-area: heading; margin-bottom: 4px; }
   .heading h1 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
   .heading br { display: none; }
-  .control-panel { grid-area: controls; }
+  .control-panel { grid-area: controls; display: block; }
   .board {
     grid-area: board;
     width: min(100%, 1010px, max(560px, calc((100svh - 112px) * 1.4444)));
     margin: 0;
   }
-  footer { grid-area: movement; align-items: start; flex-direction: column; }
+  footer { margin-top: 12px; align-items: start; flex-direction: column; }
   .mode-cards { grid-template-columns: 1fr; }
   .mode-cards label { grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding-right: 28px; }
   .mode-icon { grid-row: span 2; }
@@ -221,7 +224,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) and (max-width: 959px) {
   main { width: min(100% - 24px, 760px); display: grid; grid-template-columns: minmax(0, 1fr) 152px; gap: 12px; }
-  .heading, .control-panel { grid-column: 1 / -1; }
+  .heading, .game-settings { grid-column: 1 / -1; }
   .board { margin: 0; }
   footer { flex-direction: column; justify-content: center; }
 }
