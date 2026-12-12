@@ -25,7 +25,8 @@ export const worlds = {
   },
 } as const;
 
-export const avatars = ['repair', 'courier'] as const;
+export const performers = ['nova', 'lyra', 'echo'] as const;
+export const avatars = ['repair', ...performers, 'courier'] as const;
 export type Avatar = typeof avatars[number];
 export const forms = ['standard', 'turbo', 'lumen'] as const;
 export type Form = typeof forms[number];

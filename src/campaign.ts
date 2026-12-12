@@ -37,7 +37,7 @@ export function worldAvailable(world: WorldId, cleared: readonly WorldId[]): boo
 }
 
 export function avatarAvailable(avatar: Avatar, cleared: readonly WorldId[]): boolean {
-  return avatar === 'repair' || cleared.includes('neon');
+  return avatar !== 'courier' || cleared.includes('neon');
 }
 
 export function formAvailable(form: Form, cleared: readonly WorldId[]): boolean {

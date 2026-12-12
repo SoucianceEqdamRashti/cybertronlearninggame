@@ -16,6 +16,7 @@ for (const { name, width, height, language } of [
     await expect(page.locator('#game-menu')).toHaveScreenshot(`menu-${name}.png`, {
       mask: [page.locator('#offline-status')], maskColor: '#211a37',
     });
+    if (name === 'desktop') await page.getByRole('combobox', { name: 'Character', exact: true }).selectOption('echo');
     await page.getByRole('radio', { name: language === 'en-GB' ? /Word Builder/ : /Ordbygge/ }).check();
     await page.locator('#start-level').click();
     await expect(page.locator('#lesson-visual img')).toBeVisible();
