@@ -2,13 +2,15 @@
 
 Choose a level to play **Alphabet Hunt**, **Word Builder**, or **Number Mission** in English or Swedish. Use arrow keys, direction buttons, or swipes to move. The optional first-round guide teaches movement and clue replay as you collect **B**.
 
+On wider screens, the controls sit to the left of the maze. On a portrait phone, the maze uses the available width.
+
 | Mode | Learning progression |
 |---|---|
 | Alphabet Hunt | Uppercase names, lowercase names, sounds at the start of words, and whole-word listening. |
 | Word Builder | Illustrated, spoken words. Collect each letter in order, including repeated letters. |
 | Number Mission | Count pictured cubes, recognize numerals, and solve additions up to 20. |
 
-Clear a district by solving the clue and reaching the green exit. Clearing **Neon Market**, **Transit Works**, and **Sky Gardens** opens new districts, the courier, and two repair robot forms. The level menu shows your score and practice achievements. **Reduce motion** suppresses decorative motion and pickup bursts.
+Choose the repair robot or one of three pop performers, **Nova**, **Lyra**, and **Echo**, from the start. Clear a district by solving the clue and reaching the green exit. Clearing **Neon Market**, **Transit Works**, and **Sky Gardens** opens new districts, the courier, and two repair robot forms. The level menu shows your score and practice achievements. **Reduce motion** suppresses decorative motion and pickup bursts.
 
 Choose **English** or **Svenska** for game text and prompts. Select **Hear the letter** or **Hear the clue** to replay it. Later spelling exercises offer **Show written clue**. If you change languages mid-round, the game asks before replacing the active round. Saved learning progress and missed-letter practice stay with their language.
 
@@ -18,7 +20,7 @@ After a wrong cube, a short sound and a written cue encourage you to try again. 
 
 Missed letters come back for practice after another letter. English and Swedish keep separate review queues, including when a round restarts or you change languages.
 
-**Relaxed** is the default play style, with a gentler movement pace and no enemies or time limit. Choose **Arcade** for faster movement and a patrol robot. A bump sends you back to the starting tile while keeping the same letter and wrong-pickup count. Changing play style restarts the current round.
+**Relaxed** is the default play style, with a gentler movement pace and no enemies or time limit. Set **Play style → Arcade** for faster movement and a patrol robot in every district, starting in **Neon Market**. A bump sends you back to the starting tile while keeping the same clue and wrong-pickup count. Changing play style restarts the current round.
 
 Select **Pause** to save your exact spot. The game also saves at new rounds, wrong pickups, completions, and settings changes. A saved round opens paused after a reload, and you can hear the clue before selecting **Resume**. Saves stay in this browser. Use the HTTPS site or the localhost preview for saving. If another tab saves newer progress, reload to continue from that save.
 

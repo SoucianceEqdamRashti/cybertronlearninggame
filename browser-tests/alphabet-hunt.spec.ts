@@ -327,7 +327,7 @@ test('defaults to Relaxed and preserves four misses when an Arcade patrol bumps 
   const objective = page.locator('#objective');
 
   await expect(style).toHaveValue('relaxed');
-  await expect(page.locator('#maze')).toHaveAccessibleName('Neon maze with a repair robot and letter cubes');
+  await expect(page.locator('#maze')).toHaveAccessibleName('Maze with your character and energy cubes');
   await style.selectOption('arcade');
   await style.blur();
   await expect(page.locator('#maze')).toHaveAccessibleName(/patrol robot/);

@@ -6,6 +6,13 @@ const ink = 0x14162f;
 const cream = 0xfff0cc;
 const white = 0xf6f4ff;
 
+const performerArt = {
+  nova: { hair: 0x9f286c, shine: 0xff7bb3, skin: 0xedb383, top: 0x75edfc, sleeves: 0x227eae, boots: 0xffd36e },
+  lyra: { hair: 0x157b83, shine: 0x54f0ca, skin: 0x9a5c46, top: 0xffbd63, sleeves: 0x9a4ac3, boots: 0x66f2c8 },
+  echo: { hair: 0x3e438d, shine: 0x9eabff, skin: 0xf7cbac, top: 0xc3a0ff, sleeves: 0x684cb1, boots: 0xfd92b8 },
+  courier: { hair: 0x75439e, shine: 0xd071cf, skin: cream, top: 0xff9fb8, sleeves: 0xc15de2, boots: 0x54e6ff },
+} as const;
+
 export function drawHero(graphics: Phaser.GameObjects.Graphics, avatar: Avatar, form: Form, direction: Direction, phase: number) {
   graphics.clear();
   const paint = (color: number, x: number, y: number, width: number, height: number) => {
@@ -15,18 +22,35 @@ export function drawHero(graphics: Phaser.GameObjects.Graphics, avatar: Avatar, 
   const step = phase % 2;
   paint(ink, -10, -5, 20, 15);
   paint(ink, -9, 6, 18, 8);
-  if (avatar === 'courier') {
-    paint(0x75439e, -11, -11, 22, 16);
-    paint(0xd071cf, -9, -11, 15, 4);
-    paint(cream, -6, -6, 13, 9);
-    paint(0x753880, 6, -8, 3, 12);
-    paint(ink, -4 + glance, -3, 2, 3);
-    paint(ink, 3 + glance, -3, 2, 3);
-    paint(0xff9fb8, -8, 4, 16, 5);
-    paint(0xc15de2, -10, 4, 5, 5);
-    paint(0x513a90, 5, 4, 6, 5);
-    paint(0x54e6ff, -8, 9 + step, 6, 3);
+  if (avatar !== 'repair') {
+    const { hair, shine, skin, top, sleeves, boots } = performerArt[avatar];
+    paint(hair, -11, -11, 22, 16);
+    paint(shine, -9, -11, 15, 4);
+    paint(skin, -6, -6, 13, 9);
+    paint(hair, 6, -8, 3, 12);
+    paint(ink, -4 + glance, -3, 2, phase === 3 ? 1 : 3);
+    paint(ink, 3 + glance, -3, 2, phase === 3 ? 1 : 3);
+    paint(top, -8, 4, 16, 5);
+    paint(sleeves, -10, 4, 5, 5);
+    paint(sleeves, 5, 4, 6, 5);
+    paint(boots, -8, 9 + step, 6, 3);
     paint(white, 2, 10 - step, 6, 3);
+    if (avatar === 'nova') {
+      paint(hair, 8, -13, 5, 16);
+      paint(shine, 9, -14, 4, 4);
+      paint(boots, 7, -9, 3, 2);
+    }
+    if (avatar === 'lyra') {
+      paint(hair, -13, -13, 6, 7);
+      paint(hair, 7, -13, 6, 7);
+      paint(shine, -12, -14, 4, 3);
+      paint(shine, 8, -14, 4, 3);
+    }
+    if (avatar === 'echo') {
+      paint(hair, -11, -6, 5, 10);
+      paint(hair, 8, -7, 4, 13);
+      paint(white, -9, -8, 5, 2);
+    }
     return;
   }
 

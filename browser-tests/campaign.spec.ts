@@ -264,3 +264,40 @@ test('moves touch controls beside the maze in a landscape phone viewport', async
   expect(controls.x).toBeGreaterThanOrEqual(board.x + board.width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(740);
 });
+
+test('gives most of a desktop viewport to the maze and puts controls on the left', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await open(page);
+  await page.locator('#language').selectOption('sv-SE');
+  await page.locator('#start-level').click();
+  for (const [width, minimumBoardWidth] of [[1100, 826], [1440, 1000]]) {
+    await page.setViewportSize({ width, height: 900 });
+    const board = (await page.locator('.board').boundingBox())!;
+    const menu = (await page.locator('#game-menu').boundingBox())!;
+    const controls = (await page.locator('#directions').boundingBox())!;
+    expect(board.width).toBeGreaterThanOrEqual(minimumBoardWidth);
+    expect(board.y + board.height).toBeLessThanOrEqual(900);
+    expect(menu.x + menu.width).toBeLessThan(board.x);
+    expect(controls.x + controls.width).toBeLessThan(board.x);
+    expect(controls.y + controls.height).toBeLessThanOrEqual(900);
+  }
+});
+
+test('starts with three new performers available and restores the chosen performer', async ({ page }) => {
+  await open(page);
+  const character = page.getByRole('combobox', { name: 'Character', exact: true });
+  const form = page.getByRole('combobox', { name: 'Robot form' });
+  for (const id of ['nova', 'lyra', 'echo']) {
+    await expect(character.locator(`option[value="${id}"]`)).toHaveJSProperty('disabled', false);
+    await character.selectOption(id);
+    await expect(form).toBeDisabled();
+    await expect(form).toHaveValue('standard');
+  }
+  await expect(character.locator('option[value="courier"]')).toHaveJSProperty('disabled', true);
+  await page.locator('#start-level').click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+  await page.reload();
+  await page.locator('#game-menu summary').click();
+  await expect(character).toHaveValue('echo');
+});
