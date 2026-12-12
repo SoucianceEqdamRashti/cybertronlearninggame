@@ -1,0 +1,126 @@
+import Phaser from 'phaser';
+import { createRound, directions, maze, move, type Direction } from './maze';
+import './style.css';
+
+const tileSize = 32;
+const width = maze[0].length * tileSize;
+const height = maze.length * tileSize;
+const status = document.querySelector('#status')!;
+const target = document.querySelector('#target')!;
+const result = document.querySelector<HTMLElement>('#result')!;
+const again = document.querySelector<HTMLButtonElement>('#again')!;
+const restart = document.querySelector<HTMLButtonElement>('#restart')!;
+const inputHint = status.textContent;
+let seed = 8;
+let round = createRound(seed);
+target.textContent = round.target;
+
+class MazeScene extends Phaser.Scene {
+  private cubeArtwork!: Phaser.GameObjects.Graphics;
+  private robot!: Phaser.GameObjects.Graphics;
+  private cubes: Phaser.GameObjects.Text[] = [];
+
+  create() {
+    const walls = this.add.graphics();
+    this.cubeArtwork = this.add.graphics();
+    this.robot = this.add.graphics();
+    this.robot.fillStyle(0x24496a).fillRect(-10, -5, 20, 14);
+    this.robot.fillStyle(0x54e6ff).fillRect(-7, -8, 14, 14);
+    this.robot.fillStyle(0x102033).fillRect(-5, -4, 10, 5);
+    this.robot.fillStyle(0xffffff).fillRect(-3, -3, 2, 2).fillRect(2, -3, 2, 2);
+    this.robot.fillStyle(0xa486ff).fillRect(-7, 7, 5, 3).fillRect(2, 7, 5, 3);
+    this.robot.setDepth(2);
+    maze.forEach((row, y) => Array.from(row).forEach((cell, x) => {
+      const left = x * tileSize;
+      const top = y * tileSize;
+      if (cell === '#') {
+        walls.fillStyle(0x292044).fillRect(left, top, tileSize, tileSize);
+        walls.lineStyle(1, 0x7656d9, 0.75).strokeRect(left + 3, top + 3, 26, 26);
+        walls.fillStyle(0x3e2d66).fillRect(left + 6, top + 6, 20, 3);
+      } else {
+        walls.fillStyle(0x19152d).fillRect(left + 1, top + 1, 30, 30);
+        walls.fillStyle(0x33244b).fillRect(left + 15, top + 15, 2, 2);
+      }
+    }));
+    this.drawCubes();
+    this.positionRobot();
+  }
+
+  drawCubes() {
+    this.cubeArtwork.clear();
+    this.cubes.forEach(label => label.destroy());
+    this.cubes = round.cubes.map(({ tile, letter }) => {
+      const x = tile.x * tileSize + 16;
+      const y = tile.y * tileSize + 16;
+      this.cubeArtwork.fillStyle(0x54e6ff, 0.24).fillRoundedRect(x - 13, y - 13, 26, 26, 4);
+      this.cubeArtwork.fillStyle(0x8deeff).fillRoundedRect(x - 10, y - 10, 20, 20, 3);
+      return this.add.text(x, y, letter, {
+        fontFamily: 'monospace',
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: '#101224',
+      }).setOrigin(0.5);
+    });
+  }
+
+  positionRobot() {
+    this.robot.setPosition(round.player.x * tileSize + 16, round.player.y * tileSize + 16);
+  }
+}
+
+const scene = new MazeScene();
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'maze',
+  width,
+  height,
+  pixelArt: true,
+  backgroundColor: '#101224',
+  audio: { noAudio: true },
+  banner: false,
+  scene,
+});
+
+function step(direction: Direction) {
+  if (!scene.sys.isActive()) return;
+  const next = move(round, direction);
+  if (next === round) return;
+  round = next;
+  scene.positionRobot();
+
+  if (round.status === 'complete') {
+    scene.drawCubes();
+    status.textContent = 'Great job! You found the matching letter.';
+    result.hidden = false;
+    again.focus();
+  } else {
+    status.textContent = round.status === 'retry' ? `Try another cube. Look for ${round.target}!` : inputHint;
+  }
+}
+
+window.addEventListener('keydown', (event) => {
+  const direction = directions.find(value => event.key === `Arrow${value[0].toUpperCase()}${value.slice(1)}`);
+  if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  step(direction);
+});
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-direction]')) {
+  const direction = directions.find(value => value === button.dataset.direction);
+  if (direction) button.addEventListener('click', () => step(direction));
+}
+
+function newRound() {
+  if (!scene.sys.isActive()) return;
+  seed += 1;
+  round = createRound(seed);
+  target.textContent = round.target;
+  result.hidden = true;
+  status.textContent = inputHint;
+  scene.drawCubes();
+  scene.positionRobot();
+  restart.focus();
+}
+
+restart.addEventListener('click', newRound);
+again.addEventListener('click', newRound);

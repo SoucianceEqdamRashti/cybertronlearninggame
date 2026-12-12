@@ -1,0 +1,105 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #101224;
+  color: #f6f4ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 280px;
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 0%, #2d184e, transparent 620px), #101224;
+}
+
+main {
+  width: min(100% - 24px, 584px);
+  margin: auto;
+  padding: clamp(18px, 4vw, 36px) 0 max(16px, env(safe-area-inset-bottom));
+}
+
+.heading { margin-bottom: 20px; }
+.heading p {
+  margin: 0 0 8px;
+  color: #54e6ff;
+  font: bold .78rem ui-monospace, monospace;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 8vw, 4.1rem);
+  line-height: .96;
+  letter-spacing: -.065em;
+  text-shadow: 3px 4px #542e82;
+}
+
+.mission, footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mission {
+  padding: 12px;
+  border: 1px solid #574581;
+  background: #211a37;
+}
+
+h2 { font-size: 1rem; margin: 0 0 3px; }
+p { margin: 0; }
+#target { color: #54e6ff; font: bold 1.2em ui-monospace, monospace; }
+
+button {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid #926ed8;
+  border-radius: 6px;
+  background: #342252;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:hover { background: #4a3470; }
+button:active { background: #624497; }
+button:focus-visible { outline: 3px solid #54e6ff; outline-offset: 3px; }
+
+.board {
+  position: relative;
+  margin-block: 10px;
+  border: 2px solid #7662a9;
+  box-shadow: 0 0 20px #8456d63d;
+  background: #141127;
+}
+
+#maze { aspect-ratio: 13 / 9; }
+#maze canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+
+.result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  text-align: center;
+  background: #141127ed;
+}
+
+.result[hidden] { display: none; }
+.result strong { color: #54e6ff; font-size: clamp(1.7rem, 6vw, 2.8rem); }
+
+#status { max-width: 23ch; color: #d7ceee; }
+.directions { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, 48px); gap: 4px; }
+.directions button { font-size: 1.35rem; padding: 0; }
+.up { grid-column: 2; }
+.left { grid-column: 1; }
+
+@media (max-width: 360px) {
+  .mission, footer { font-size: .85rem; }
+}

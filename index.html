@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101224" />
+    <title>Cybertron Learning Quest</title>
+  </head>
+  <body>
+    <main>
+      <header class="heading">
+        <p>Neon Market</p>
+        <h1>Cybertron<br />Learning Quest</h1>
+      </header>
+      <section class="mission" aria-labelledby="mission-title">
+        <div>
+          <h2 id="mission-title">Alphabet Hunt</h2>
+          <p id="objective">Find the energy cube marked <strong id="target"></strong>.</p>
+        </div>
+        <button id="restart" type="button">New round</button>
+      </section>
+      <div class="board">
+        <div id="maze" role="img" aria-label="Neon maze with a repair robot and letter cubes"></div>
+        <div id="result" class="result" hidden>
+          <strong>Market powered!</strong>
+          <button id="again" type="button">Play again</button>
+        </div>
+      </div>
+      <footer>
+        <p id="status" role="status">Use the arrow keys or direction buttons to move.</p>
+        <div class="directions" aria-label="Movement controls" role="group">
+          <button type="button" class="up" data-direction="up" aria-label="Move up">↑</button>
+          <button type="button" class="left" data-direction="left" aria-label="Move left">←</button>
+          <button type="button" class="down" data-direction="down" aria-label="Move down">↓</button>
+          <button type="button" class="right" data-direction="right" aria-label="Move right">→</button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
