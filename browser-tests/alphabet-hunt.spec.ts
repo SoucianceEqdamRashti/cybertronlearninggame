@@ -1,45 +1,159 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const relaxedStepMs = 150;
+const arcadeStepMs = 80;
+
+async function openTimedGame(page: Page) {
+  await page.clock.install();
+  await page.goto('/');
+  await expect(page.locator('#maze canvas')).toBeVisible();
+  const chooser = page.locator('#game-menu[open] summary');
+  if (await chooser.isVisible()) await chooser.click();
+}
+
+async function keyStep(page: Page, key: string, interval = relaxedStepMs) {
+  await page.keyboard.press(key);
+  await page.clock.runFor(interval);
+}
 
 test('completes the seeded maze with keyboard and starts a fresh round', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
-  await expect(page.locator('#maze canvas')).toBeVisible();
+  await openTimedGame(page);
   await expect(page.locator('#objective')).toHaveText('Find the energy cube marked B.');
 
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
+  await keyStep(page, 'ArrowUp');
+  await keyStep(page, 'ArrowDown');
+  await keyStep(page, 'ArrowDown');
   for (let step = 0; step < 10; step += 1) {
-    await page.keyboard.press('ArrowRight');
+    await keyStep(page, 'ArrowRight');
   }
-  await page.keyboard.press('ArrowUp');
-  await page.keyboard.press('ArrowUp');
+  await keyStep(page, 'ArrowUp');
+  await keyStep(page, 'ArrowUp');
 
   await expect(page.getByText('Market powered!')).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(page.getByText('Market powered!')).toBeHidden();
   await expect(page.locator('#status')).toContainText('direction buttons');
+  await expect(page.locator('#objective')).toHaveText('Find the energy cube marked C.');
+  await expect(page.locator('#prompt-audio')).toHaveAttribute('src', /en-gb-c(?:-[^/]+)?\.wav$/);
+  await expect.poll(() => page.locator('#prompt-audio').evaluate(
+    (audio: HTMLAudioElement) => audio.currentTime,
+  )).toBeGreaterThan(0);
+
+  await keyStep(page, 'ArrowDown');
+  await keyStep(page, 'ArrowDown');
+  for (let step = 0; step < 6; step += 1) {
+    await keyStep(page, 'ArrowRight');
+  }
+  await expect(page.getByText('Market powered!')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('completes the round using touch direction buttons on a phone viewport', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
   try {
-    await page.goto('/');
-    await expect(page.locator('#maze canvas')).toBeVisible();
+    await openTimedGame(page);
     const down = page.getByRole('button', { name: 'Move down' });
     const right = page.getByRole('button', { name: 'Move right' });
     const up = page.getByRole('button', { name: 'Move up' });
-    await down.tap();
-    await down.tap();
+    const tapStep = async (button: Locator) => {
+      await button.tap();
+      await page.clock.runFor(relaxedStepMs);
+    };
+    await tapStep(down);
+    await tapStep(down);
     for (let step = 0; step < 10; step += 1) {
-      await right.tap();
+      await tapStep(right);
     }
-    await up.tap();
-    await up.tap();
+    await tapStep(up);
+    await tapStep(up);
     await expect(page.getByText('Market powered!')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  } finally {
+    await page.close();
+  }
+});
+
+test('completes a phone round with paced swipes and ignores short, canceled, and blocked gestures', async ({ browser, browserName, baseURL }) => {
+  test.skip(browserName !== 'chromium', 'Native touch dispatch uses the Chromium DevTools protocol');
+  const page = await browser.newPage({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
+  try {
+    await openTimedGame(page);
+    const canvas = page.locator('#maze canvas');
+    await expect(canvas).toBeVisible();
+    await canvas.scrollIntoViewIfNeeded();
+    const bounds = (await canvas.boundingBox())!;
+    const x = Math.round(bounds.x + bounds.width / 2);
+    const y = Math.round(bounds.y + bounds.height / 2);
+    const scrollY = await page.evaluate(() => window.scrollY);
+    const touch = await page.context().newCDPSession(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    const dispatchSwipe = async (dx: number, dy: number, canceled = false) => {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y: y + dy }] });
+      await touch.send('Input.dispatchTouchEvent', { type: canceled ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+    };
+    const swipe = async (dx: number, dy: number, canceled = false) => {
+      await dispatchSwipe(dx, dy, canceled);
+      await page.clock.runFor(relaxedStepMs);
+    };
+
+    await swipe(55, 0, true);
+    await swipe(8, 0);
+    await swipe(0, -55);
+    await swipe(0, 55);
+    await swipe(0, 55);
+    for (let step = 0; step < 5; step += 1) await swipe(55, 0);
+    await swipe(0, -55);
+    await swipe(0, -55);
+    const completion = page.getByText('Market powered!');
+    await expect(completion).toBeHidden();
+
+    await swipe(-55, 0);
+    await dispatchSwipe(55, 0);
+    await dispatchSwipe(55, 0);
+    const status = page.locator('#status');
+    await page.clock.runFor(relaxedStepMs - 1);
+    await expect(status).not.toContainText('Try another cube');
+    await page.clock.runFor(1);
+    await expect(status).toHaveText('Try another cube. Look for B!');
+    await page.clock.runFor(relaxedStepMs);
+    for (let step = 0; step < 4; step += 1) await swipe(55, 0);
+    for (let step = 0; step < 4; step += 1) await swipe(-55, 0);
+    await swipe(0, -55);
+    await swipe(0, -55);
+    await expect(completion).toBeHidden();
+    for (let step = 0; step < 4; step += 1) await swipe(55, 0);
+
+    await expect(completion).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  } finally {
+    await page.close();
+  }
+});
+
+test('allows pinch zoom on the maze in a phone viewport', async ({ browser, browserName, baseURL }) => {
+  test.skip(browserName !== 'chromium', 'Native touch dispatch uses the Chromium DevTools protocol');
+  const page = await browser.newPage({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
+  try {
+    await page.goto('/');
+    const canvas = page.locator('#maze canvas');
+    await expect(canvas).toBeVisible();
+    await canvas.scrollIntoViewIfNeeded();
+    const bounds = (await canvas.boundingBox())!;
+    const touch = await page.context().newCDPSession(page);
+    const center = { x: Math.round(bounds.x + bounds.width / 2), y: Math.round(bounds.y + bounds.height / 2) };
+    const fingers = (offset: number) => [
+      { x: center.x - offset, y: center.y, id: 1 },
+      { x: center.x + offset, y: center.y, id: 2 },
+    ];
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(28) });
+    for (const offset of [38, 48, 62, 80]) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(offset) });
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1)).toBeGreaterThan(1);
   } finally {
     await page.close();
   }
@@ -50,18 +164,18 @@ test('switches the written and spoken prompt together and replays the selected l
   await expect(page.locator('#maze canvas')).toBeVisible();
   const clip = page.locator('#prompt-audio');
 
-  const english = page.waitForResponse(/\/en-gb-b(?:-[^/]+)?\.wav$/);
   await page.getByRole('button', { name: 'Hear the letter' }).click();
-  expect((await english).ok()).toBe(true);
+  await expect(clip).toHaveAttribute('src', /en-gb-b(?:-[^/]+)?\.wav$/);
   await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
 
   await page.getByRole('combobox', { name: 'Language' }).selectOption('sv-SE');
   await expect(page.locator('html')).toHaveAttribute('lang', 'sv-SE');
+  const playStyle = page.getByRole('combobox', { name: 'Spelstil' });
+  await expect(playStyle.getByRole('option', { name: 'Lugnt' })).toBeAttached();
+  await expect(playStyle.getByRole('option', { name: 'Arkad' })).toBeAttached();
   await expect(page.locator('#objective')).toHaveText('Hitta energikuben med bokstaven B.');
   await expect(clip).toHaveAttribute('src', /sv-se-b(?:-[^/]+)?\.wav$/);
-  const swedish = page.waitForResponse(/\/sv-se-b(?:-[^/]+)?\.wav$/);
   await page.getByRole('button', { name: 'Hör bokstaven' }).click();
-  expect((await swedish).ok()).toBe(true);
 
   await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
   const replay = clip.evaluate((audio: HTMLAudioElement) =>
@@ -89,7 +203,538 @@ test('only switches language mid-round after the player confirms a restart', asy
   await expect(page.locator('#objective')).toHaveText('Hitta energikuben med bokstaven B.');
 });
 
-test('can replay after the first audio request fails', async ({ page }) => {
+test('plays the wrong-pickup sound and gives the second miss to the spoken clue', async ({ page }) => {
+  await openTimedGame(page);
+  const sound = page.locator('#wrong-pickup-audio');
+  const prompt = page.locator('#prompt-audio');
+  const status = page.locator('#status');
+
+  await expect(sound).toBeAttached();
+  await prompt.evaluate((audio: HTMLAudioElement) => { audio.loop = true; });
+  await sound.evaluate(audio => {
+    audio.dataset.plays = '0';
+    audio.addEventListener('playing', () => {
+      audio.dataset.plays = String(Number(audio.dataset.plays) + 1);
+    });
+  });
+
+  await reachFirstWrongCube(page);
+  await expect(status).toHaveText('Try another cube. Look for B!');
+  await expect(sound).toHaveAttribute('data-plays', '1');
+  await expect(prompt).toHaveJSProperty('paused', true);
+
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect.poll(() => prompt.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+  await expect(sound).toHaveJSProperty('paused', true);
+  await expect(sound).toHaveAttribute('data-plays', '1');
+
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect(prompt).toHaveJSProperty('paused', false);
+  await expect(sound).toHaveJSProperty('paused', true);
+  await expect(sound).toHaveAttribute('data-plays', '1');
+});
+
+test('keeps written feedback when the effect fails and retries it on a later miss', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'WebKit media requests bypass Playwright route interception on this runner');
+  const soundUrl = /\/wrong-pickup(?:-[^/]+)?\.wav$/;
+  await page.route(soundUrl, route => route.fulfill({ status: 503 }), { times: 1 });
+  await openTimedGame(page);
+  const prompt = page.locator('#prompt-audio');
+  const sound = page.locator('#wrong-pickup-audio');
+
+  await reachFirstWrongCube(page);
+  await expect.poll(() => sound.evaluate((audio: HTMLAudioElement) => Boolean(audio.error))).toBe(true);
+  await expect(page.locator('#status')).toHaveText('Try another cube. Look for B!');
+
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect(prompt).toHaveJSProperty('ended', true);
+
+  const recovered = page.waitForResponse(soundUrl);
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  expect((await recovered).ok()).toBe(true);
+  await expect(sound).toHaveJSProperty('ended', true);
+});
+
+test('replays the second miss, highlights the fourth, and restarts the same round on the fifth', async ({ page }) => {
+  await openTimedGame(page);
+  const clip = page.locator('#prompt-audio');
+  const objective = page.locator('#objective');
+  const status = page.locator('#status');
+
+  await reachFirstWrongCube(page);
+  await expect(status).toHaveText('Try another cube. Look for B!');
+  await expect(clip).toHaveJSProperty('paused', true);
+
+  const missAgain = async () => {
+    await keyStep(page, 'ArrowLeft');
+    await keyStep(page, 'ArrowRight');
+  };
+
+  await missAgain();
+  await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+
+  await missAgain();
+  await expect(objective).not.toHaveClass('clue-highlight');
+  await missAgain();
+  await expect(status).toHaveText('Check the highlighted clue. Look for B!');
+  await expect(objective).toHaveClass('clue-highlight');
+
+  await missAgain();
+  await expect(status).toHaveText('Back at the start. Give the same letter another try!');
+  await expect(objective).not.toHaveClass('clue-highlight');
+  await expect(objective).toHaveText('Find the energy cube marked B.');
+  await expect(clip).toHaveJSProperty('paused', true);
+  await expect(clip).toHaveAttribute('src', /en-gb-b(?:-[^/]+)?\.wav$/);
+
+  await reachFirstWrongCube(page);
+  await expect(status).toHaveText('Try another cube. Look for B!');
+  await expect(clip).toHaveJSProperty('paused', true);
+  for (let step = 0; step < 4; step += 1) await keyStep(page, 'ArrowRight');
+  await keyStep(page, 'ArrowUp');
+  await keyStep(page, 'ArrowUp');
+  await expect(page.getByText('Market powered!')).toBeVisible();
+});
+
+test('switches language immediately after an automatic restart without asking for confirmation', async ({ page }) => {
+  await openTimedGame(page);
+  await reachFirstWrongCube(page);
+  for (let miss = 0; miss < 4; miss += 1) {
+    await keyStep(page, 'ArrowLeft');
+    await keyStep(page, 'ArrowRight');
+  }
+  await expect(page.locator('#status')).toContainText('Back at the start.');
+
+  // Playwright automatically dismisses dialogs without a dialog handler.
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('sv-SE');
+  await expect(page.locator('#objective')).toHaveText('Hitta energikuben med bokstaven B.');
+});
+
+async function reachFirstWrongCube(page: Page, interval = relaxedStepMs) {
+  await keyStep(page, 'ArrowDown', interval);
+  await keyStep(page, 'ArrowDown', interval);
+  for (let step = 0; step < 6; step += 1) await keyStep(page, 'ArrowRight', interval);
+}
+
+test('defaults to Relaxed and preserves four misses when an Arcade patrol bumps the player', async ({ page }) => {
+  await openTimedGame(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  const style = page.getByRole('combobox', { name: 'Play style' });
+  const status = page.locator('#status');
+  const objective = page.locator('#objective');
+
+  await expect(style).toHaveValue('relaxed');
+  await expect(page.locator('#maze')).toHaveAccessibleName('Neon maze with a repair robot and letter cubes');
+  await style.selectOption('arcade');
+  await style.blur();
+  await expect(page.locator('#maze')).toHaveAccessibleName(/patrol robot/);
+  await reachFirstWrongCube(page, arcadeStepMs);
+  for (let miss = 0; miss < 3; miss += 1) {
+    await keyStep(page, 'ArrowLeft', arcadeStepMs);
+    await keyStep(page, 'ArrowRight', arcadeStepMs);
+  }
+  await expect(objective).toHaveClass('clue-highlight');
+  page.once('dialog', dialog => dialog.dismiss());
+  await style.selectOption('relaxed');
+  await expect(style).toHaveValue('arcade');
+  await style.blur();
+  await page.clock.runFor(180);
+  await expect(status).toContainText('bumped you back to the start');
+  await expect(objective).toHaveClass('clue-highlight');
+
+  await reachFirstWrongCube(page, arcadeStepMs);
+  await expect(status).toContainText('Back at the start.');
+  await expect(objective).not.toHaveClass('clue-highlight');
+  await expect(objective).toHaveText('Find the energy cube marked B.');
+
+  // Reach the target via the upper-right passage while the patrol is farther east.
+  for (let step = 0; step < 4; step += 1) await keyStep(page, 'ArrowRight', arcadeStepMs);
+  await keyStep(page, 'ArrowDown', arcadeStepMs);
+  await keyStep(page, 'ArrowDown', arcadeStepMs);
+  await keyStep(page, 'ArrowRight', arcadeStepMs);
+  await keyStep(page, 'ArrowRight', arcadeStepMs);
+  await keyStep(page, 'ArrowUp', arcadeStepMs);
+  await keyStep(page, 'ArrowUp', arcadeStepMs);
+  for (let step = 0; step < 4; step += 1) await keyStep(page, 'ArrowRight', arcadeStepMs);
+  await expect(page.getByText('Market powered!')).toBeVisible();
+
+  await style.selectOption('relaxed');
+  await style.blur();
+  await page.clock.fastForward('05:00');
+  await expect(status).toContainText('direction buttons');
+  await keyStep(page, 'ArrowDown');
+  await keyStep(page, 'ArrowDown');
+  for (let step = 0; step < 10; step += 1) await keyStep(page, 'ArrowRight');
+  await keyStep(page, 'ArrowUp');
+  await keyStep(page, 'ArrowUp');
+  await expect(page.getByText('Market powered!')).toBeVisible();
+});
+
+test('keeps missed letters through a restart and reviews them only in the original language', async ({ page }) => {
+  await openTimedGame(page);
+  const objective = page.locator('#objective');
+  const language = page.locator('#language');
+
+  await reachFirstWrongCube(page);
+  for (let miss = 0; miss < 4; miss += 1) {
+    await keyStep(page, 'ArrowLeft');
+    await keyStep(page, 'ArrowRight');
+  }
+  await expect(page.locator('#status')).toContainText('Back at the start.');
+
+  await language.selectOption('sv-SE');
+  const nextSwedish = page.getByRole('button', { name: 'Ny omgång' });
+  await nextSwedish.click();
+  await expect(objective).toHaveText('Hitta energikuben med bokstaven C.');
+  await nextSwedish.click();
+  await expect(objective).toHaveText('Hitta energikuben med bokstaven D.');
+
+  await language.selectOption('en-GB');
+  await expect(objective).toHaveText('Find the energy cube marked B.');
+  await page.getByRole('button', { name: 'New round' }).click();
+  await expect(objective).toHaveText('Find the energy cube marked C.');
+  await page.getByRole('button', { name: 'New round' }).click();
+  await expect(objective).toHaveText('Find the energy cube marked B.');
+  await expect(page.locator('#prompt-audio')).toHaveAttribute('src', /en-gb-b(?:-[^/]+)?\.wav$/);
+  await expect.poll(() => page.locator('#prompt-audio').evaluate(
+    (audio: HTMLAudioElement) => audio.currentTime,
+  )).toBeGreaterThan(0);
+
+  for (const stroke of 'RRRRDDRRRRDDRR') await keyStep(page, stroke === 'R' ? 'ArrowRight' : 'ArrowDown');
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(objective).toHaveText('Find the energy cube marked D.');
+  await page.getByRole('button', { name: 'New round' }).click();
+  await expect(objective).toHaveText('Find the energy cube marked E.');
+});
+
+test('plays Å, Ä and Ö in Swedish and loads the English exercise when switching back', async ({ page }) => {
+  await openTimedGame(page);
+  const language = page.locator('#language');
+  const clip = page.locator('#prompt-audio');
+  const objective = page.locator('#objective');
+  const newRound = page.getByRole('button', { name: 'Ny omgång' });
+  await language.selectOption('sv-SE');
+
+  for (let round = 0; round < 24; round += 1) {
+    await newRound.click();
+  }
+
+  for (const letter of ['Å', 'Ä', 'Ö']) {
+    await newRound.click();
+    await expect(objective).toHaveText(`Hitta energikuben med bokstaven ${letter}.`);
+    await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => {
+      const path = decodeURIComponent(new URL(audio.currentSrc || audio.src).pathname);
+      return audio.currentTime > 0 ? path : '';
+    })).toMatch(new RegExp(`/sv-se-${letter.toLowerCase()}(?:-[^/]+)?\\.wav$`));
+
+    if (letter === 'Å') {
+      for (let step = 0; step < 4; step += 1) await keyStep(page, 'ArrowRight');
+      await keyStep(page, 'ArrowDown');
+      await keyStep(page, 'ArrowDown');
+      await keyStep(page, 'ArrowRight');
+      await keyStep(page, 'ArrowRight');
+      await expect(page.getByText('Marknaden har fått ström!')).toBeVisible();
+    }
+  }
+
+  await language.selectOption('en-GB');
+  await expect(objective).toHaveText('Find the energy cube marked B.');
+  await expect(clip).toHaveAttribute('src', /en-gb-b(?:-[^/]+)?\.wav$/);
+  await expect(clip).toHaveJSProperty('paused', true);
+});
+
+for (const { style, interval } of [{ style: 'relaxed', interval: relaxedStepMs }, { style: 'arcade', interval: arcadeStepMs }]) {
+  test(`paces quick keyboard and direction-button inputs in ${style}`, async ({ page }) => {
+    await openTimedGame(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    const playStyle = page.getByRole('combobox', { name: 'Play style' });
+    await playStyle.selectOption(style);
+    await playStyle.blur();
+
+    await page.keyboard.press('ArrowDown');
+    await page.clock.runFor(interval);
+    await page.keyboard.press('ArrowDown');
+    await page.clock.runFor(interval);
+    for (let step = 0; step < 5; step += 1) {
+      await page.keyboard.press('ArrowRight');
+      if (step < 4) await page.clock.runFor(interval);
+    }
+
+    await page.keyboard.press('ArrowUp');
+    await page.getByRole('button', { name: 'Move right' }).dispatchEvent('click');
+    await page.clock.runFor(interval - 1);
+    const status = page.locator('#status');
+    await expect(status).not.toContainText('Try another cube');
+    await page.clock.runFor(1);
+    await expect(status).toHaveText('Try another cube. Look for B!');
+  });
+}
+
+test('reloads a paused round and restores its position, attempts, and missed letter', async ({ page }) => {
+  await openTimedGame(page);
+  await reachFirstWrongCube(page);
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('#maze canvas')).toBeVisible();
+  const resume = page.getByRole('button', { name: 'Resume' });
+  await expect(resume).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move left' })).toBeDisabled();
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect(page.locator('#status')).toContainText('Round paused');
+  await resume.click();
+
+  for (let miss = 0; miss < 2; miss += 1) {
+    await keyStep(page, 'ArrowLeft');
+    await keyStep(page, 'ArrowRight');
+  }
+  await expect(page.locator('#objective')).toHaveClass('clue-highlight');
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect(page.locator('#status')).toContainText('Back at the start.');
+  const newRound = page.getByRole('button', { name: 'New round' });
+  await newRound.click();
+  await expect(page.locator('#objective')).toHaveText('Find the energy cube marked C.');
+  await newRound.click();
+  await expect(page.locator('#objective')).toHaveText('Find the energy cube marked B.');
+});
+
+test('restores Swedish Arcade settings and waits for Resume before moving the patrol', async ({ page }) => {
+  await openTimedGame(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await page.locator('#language').selectOption('sv-SE');
+  await page.locator('#play-style').selectOption('arcade');
+  await page.locator('#play-style').blur();
+  await reachFirstWrongCube(page, arcadeStepMs);
+  await page.getByRole('button', { name: 'Pausa' }).dispatchEvent('click');
+  await expect(page.getByText('Dina framsteg har sparats på den här enheten.')).toBeVisible();
+
+  await page.reload();
+  await page.clock.runFor(1_500);
+  await expect(page.locator('#language')).toHaveValue('sv-SE');
+  await expect(page.locator('#play-style')).toHaveValue('arcade');
+  const status = page.locator('#status');
+  await expect(status).toContainText('Omgången är pausad');
+  const clip = page.locator('#prompt-audio');
+  await page.getByRole('button', { name: 'Hör bokstaven' }).focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Fortsätt' }).dispatchEvent('click');
+  await page.clock.runFor(659);
+  await expect(status).not.toContainText('knuffade');
+  await page.clock.runFor(1);
+  await expect(status).toContainText('knuffade dig tillbaka');
+});
+
+test('stale tabs cannot overwrite a completed round and reloading does not award it again', async ({ page }) => {
+  await openTimedGame(page);
+  const stale = await page.context().newPage();
+  await stale.goto('/');
+  await expect(stale.locator('#maze canvas')).toBeVisible();
+  await page.bringToFront();
+
+  await keyStep(page, 'ArrowDown');
+  await keyStep(page, 'ArrowDown');
+  for (let step = 0; step < 10; step += 1) await keyStep(page, 'ArrowRight');
+  await keyStep(page, 'ArrowUp');
+  await keyStep(page, 'ArrowUp');
+  await expect(page.getByText('Market powered!')).toBeVisible();
+  const completedRounds = () => page.evaluate(() => {
+    const raw = localStorage.getItem('cybertron-learning-quest.alphabet-hunt');
+    return raw ? JSON.parse(raw).practice.completedRounds : 0;
+  });
+  await expect.poll(completedRounds).toBe(1);
+
+  await stale.bringToFront();
+  await stale.getByRole('button', { name: 'Pause' }).click();
+  await expect(stale.getByText('Another tab saved newer progress. Reload to continue from that save.')).toBeVisible();
+  await page.bringToFront();
+  await page.reload();
+  await expect(page.getByText('Market powered!')).toBeVisible();
+  await expect.poll(completedRounds).toBe(1);
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(page.locator('#objective')).toHaveText('Find the energy cube marked C.');
+});
+
+test('can reload a checkpoint written when the Arcade patrol first starts', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#maze canvas')).toBeVisible();
+  await page.evaluate(() => {
+    // At this browser-clock value, subtracting a 650 ms deadline can round above 650.
+    performance.now = () => 374.4;
+  });
+  await page.locator('#play-style').selectOption('arcade');
+  await expect.poll(() => page.evaluate(() => {
+    const raw = localStorage.getItem('cybertron-learning-quest.alphabet-hunt');
+    return raw && JSON.parse(raw).patrolRemainingMs;
+  })).toBe(650);
+
+  await page.reload();
+  await expect(page.locator('#play-style')).toHaveValue('arcade');
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+});
+
+test('continues in memory and shows a notice when a save write fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('Storage quota reached', 'QuotaExceededError'); };
+  });
+  await openTimedGame(page);
+  await reachFirstWrongCube(page);
+  await expect(page.getByText('Saving is unavailable. You can still play in this tab.')).toBeVisible();
+  await expect(page.locator('#status')).toHaveText('Try another cube. Look for B!');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect.poll(() => page.locator('#prompt-audio').evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+});
+
+test('keeps sound effects audible when speech is muted and restores both levels after a reload', async ({ page }) => {
+  await openTimedGame(page);
+  await page.getByText('Audio settings', { exact: true }).click();
+  const speech = page.getByRole('slider', { name: 'Spoken clues' });
+  const effects = page.getByRole('slider', { name: 'Sound effects' });
+  await speech.press('Home');
+  await effects.press('Home');
+  for (let step = 0; step < 7; step += 1) await effects.press('ArrowRight');
+  await expect.poll(() => page.evaluate(() => {
+    const raw = localStorage.getItem('cybertron-learning-quest.alphabet-hunt');
+    return raw && JSON.parse(raw).audio;
+  })).toEqual({ speech: 0, effects: 35 });
+
+  await page.getByRole('button', { name: 'Hear the letter' }).click();
+  await expect(page.locator('#audio-status')).toContainText('Spoken clues are muted');
+  await expect(page.locator('#prompt-audio')).toHaveJSProperty('paused', true);
+  await expect(page.locator('#objective')).toHaveText('Find the energy cube marked B.');
+  await reachFirstWrongCube(page);
+  const effect = page.locator('#wrong-pickup-audio');
+  await expect(effect).toHaveJSProperty('ended', true);
+  await expect(effect).toHaveJSProperty('volume', 0.35);
+  await effect.evaluate(audio => {
+    audio.addEventListener('playing', () => { audio.dataset.playedAgain = 'true'; }, { once: true });
+  });
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect(effect).toHaveAttribute('data-played-again', 'true');
+  await expect(page.locator('#prompt-audio')).toHaveJSProperty('paused', true);
+
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+  await page.reload();
+  await page.getByText('Audio settings', { exact: true }).click();
+  await expect(speech).toHaveValue('0');
+  await expect(effects).toHaveValue('35');
+});
+
+test('mutes effects without changing spoken replay or the automatic second-miss clue', async ({ page }) => {
+  await openTimedGame(page);
+  await page.getByText('Audio settings', { exact: true }).click();
+  await page.getByRole('slider', { name: 'Sound effects' }).press('Home');
+  const speech = page.getByRole('slider', { name: 'Spoken clues' });
+  await speech.press('Home');
+  for (let step = 0; step < 9; step += 1) await speech.press('ArrowRight');
+  await speech.blur();
+
+  const effect = page.locator('#wrong-pickup-audio');
+  const clip = page.locator('#prompt-audio');
+  await effect.evaluate(audio => {
+    audio.dataset.plays = '0';
+    audio.addEventListener('playing', () => {
+      audio.dataset.plays = String(Number(audio.dataset.plays) + 1);
+    });
+  });
+  await reachFirstWrongCube(page);
+  await expect(page.getByRole('slider', { name: 'Sound effects' })).toHaveValue('0');
+  await expect(effect).toHaveAttribute('data-plays', '0');
+  await expect(effect).toHaveJSProperty('paused', true);
+  await keyStep(page, 'ArrowLeft');
+  await keyStep(page, 'ArrowRight');
+  await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+  await expect(clip).toHaveJSProperty('volume', 0.45);
+
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Hear the letter' }).click();
+  await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
+  await expect(clip).toHaveJSProperty('volume', 0.45);
+  await expect(effect).toHaveJSProperty('volume', 0);
+});
+
+test('uses separate gain controls when the browser ignores media element volume', async ({ page }) => {
+  test.skip(!await page.evaluate(() => typeof AudioContext === 'function'), 'This browser build does not expose Web Audio');
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLMediaElement.prototype, 'volume', { get: () => 1, set: () => undefined });
+    const createGain = AudioContext.prototype.createGain;
+    const start = AudioBufferSourceNode.prototype.start;
+    const gains: GainNode[] = [];
+    let played = 0;
+    AudioContext.prototype.createGain = function () {
+      const gain = createGain.call(this);
+      gains.push(gain);
+      return gain;
+    };
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      played += 1;
+    };
+    document.addEventListener('read-test-gain-levels', () => {
+      document.documentElement.dataset.gainLevels = JSON.stringify(gains.map(gain => gain.gain.value));
+      document.documentElement.dataset.played = String(played);
+    });
+  });
+  await openTimedGame(page);
+  await page.getByText('Audio settings', { exact: true }).click();
+  const speech = page.getByRole('slider', { name: 'Spoken clues' });
+  const effects = page.getByRole('slider', { name: 'Sound effects' });
+  for (let step = 0; step < 10; step += 1) await speech.press('ArrowLeft');
+  for (let step = 0; step < 15; step += 1) await effects.press('ArrowLeft');
+
+  const bufferState = () => page.evaluate(() => {
+    document.dispatchEvent(new Event('read-test-gain-levels'));
+    return { levels: document.documentElement.dataset.gainLevels, played: document.documentElement.dataset.played };
+  });
+  await page.getByRole('button', { name: 'Hear the letter' }).click();
+  await expect.poll(bufferState).toEqual({ levels: '[0.5]', played: '1' });
+  await speech.press('Home');
+  await speech.blur();
+  await reachFirstWrongCube(page);
+  await expect.poll(bufferState).toEqual({ levels: '[0,0.25]', played: '2' });
+});
+
+test('teaches movement and replay on the first round and remembers tutorial completion', async ({ page }) => {
+  await openTimedGame(page);
+  const tutorial = page.getByRole('region', { name: 'First round' });
+  await expect(tutorial).toContainText('Move the robot');
+  await keyStep(page, 'ArrowDown');
+  await expect(tutorial).toContainText('Hear the letter');
+  await page.getByRole('button', { name: 'Hear the letter', exact: true }).click();
+  await expect(tutorial).toContainText('Find the matching cube');
+  await keyStep(page, 'ArrowDown');
+  for (let tile = 0; tile < 10; tile += 1) await keyStep(page, 'ArrowRight');
+  await keyStep(page, 'ArrowUp');
+  await keyStep(page, 'ArrowUp');
+  await expect(page.getByText('Market powered!')).toBeVisible();
+  await expect(tutorial).toBeHidden();
+  await expect.poll(() => page.evaluate(() => {
+    const raw = localStorage.getItem('cybertron-learning-quest.alphabet-hunt');
+    return raw && JSON.parse(raw).tutorialComplete;
+  })).toBe(true);
+  await page.reload();
+  await expect(page.getByText('Market powered!')).toBeVisible();
+  await expect(tutorial).toBeHidden();
+});
+
+test('can replay after the first audio request fails', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'WebKit media requests bypass Playwright route interception on this runner');
   const prompt = /\/en-gb-b(?:-[^/]+)?\.wav$/;
   await page.route(prompt, route => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto('/');
