@@ -86,7 +86,7 @@ export function validMotion(round: Round, state: MotionSave): boolean {
     && state.enemies.every((robot, i) => robot && valid(robot.from) && valid(robot.to)
       && !protectedTile(robot.from) && !protectedTile(robot.to) && (!robot.last || valid(robot.last))
       && Math.abs(robot.from.x - robot.to.x) + Math.abs(robot.from.y - robot.to.y) <= 1
-      && Number.isInteger(robot.elapsed) && robot.elapsed >= 0 && robot.elapsed < durations(robotTiming)[i]
+      && Number.isFinite(robot.elapsed) && robot.elapsed >= 0 && robot.elapsed < durations(robotTiming)[i]
       && Number.isInteger(robot.waypoint) && !!waypoints[robot.waypoint]);
 }
 
@@ -211,7 +211,11 @@ export class Motion {
           return;
         }
         const duration = this.robotDurations[i];
-        robot.elapsed += stepMs;
+        // Keep elapsed in the original robot's clock so existing mid-tile saves still interpolate.
+        const level = round.difficulty;
+        const rate = level === 'fast' ? duration / this.duration
+          : level === 'veryFast' ? duration / (2 * this.duration) : level ? 1.5 : 1;
+        robot.elapsed += stepMs * rate;
         const old = this.robots[i];
         const position = interpolate(robot.from, robot.to, Math.min(1, robot.elapsed / duration));
         this.robots[i] = position;
@@ -219,7 +223,7 @@ export class Motion {
         if (robot.elapsed >= duration) {
           robot.last = robot.from;
           robot.from = robot.to;
-          robot.elapsed = 0;
+          robot.elapsed -= duration;
         }
       });
       if (hit) {

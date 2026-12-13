@@ -24,7 +24,7 @@ export const wrongPickupThresholds = { replay: 2, highlight: 4, restart: 5 } as 
 
 export type Round = Readonly<{
   grid: readonly string[];
-  difficulty: Speed;
+  difficulty?: Speed;
   seed: number;
   world: WorldId;
   stage: number;
@@ -129,9 +129,9 @@ function cubesFor(seed: number, exercise: Exercise, stage: number, world: WorldI
   });
 }
 
-export function createRound(seed: number, exercise: Exercise, playStyle: PlayStyle = 'relaxed', world: WorldId = 'neon', difficulty: Speed = 'veryFast'): Round {
+export function createRound(seed: number, exercise: Exercise, playStyle: PlayStyle = 'relaxed', world: WorldId = 'neon', difficulty?: Speed): Round {
   return {
-    seed, exercise, world, difficulty, grid: streets(world, difficulty), player: spawn, stage: 0, cubes: cubesFor(seed, exercise, 0, world),
+    seed, exercise, world, difficulty, grid: streets(world, difficulty ?? 'veryFast'), player: spawn, stage: 0, cubes: cubesFor(seed, exercise, 0, world),
     patrolStep: playStyle === 'arcade' ? 0 : null, hunters: playStyle === 'arcade' ? hunterSpawns : [],
     wrongPickups: 0, status: 'playing',
   };
