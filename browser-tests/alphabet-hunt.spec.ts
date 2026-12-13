@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-const relaxedStepMs = 180;
-const arcadeStepMs = 80;
+const relaxedStepMs = 340;
+const arcadeStepMs = 160;
 
 async function openTimedGame(page: Page) {
   await page.clock.install();
@@ -114,9 +114,9 @@ test('completes a phone round with paced swipes and ignores short, canceled, and
     await dispatchSwipe(55, 0);
     await dispatchSwipe(55, 0);
     const status = page.locator('#status');
-    await page.clock.runFor(230);
+    await page.clock.runFor(460);
     await expect(status).not.toContainText('Try another cube');
-    await page.clock.runFor(95);
+    await page.clock.runFor(190);
     await expect(status).toHaveText('Try another cube. Look for B!');
     await page.clock.runFor(relaxedStepMs);
     for (let step = 0; step < 4; step += 1) await swipe(55, 0);
@@ -322,9 +322,9 @@ test('defaults to Relaxed and turns automatically at a buffered Arcade intersect
   await style.blur();
   await expect(page.locator('#maze')).toHaveAccessibleName(/patrol robot/);
   await page.keyboard.press('ArrowRight');
-  await page.clock.runFor(120);
+  await page.clock.runFor(240);
   await page.keyboard.press('ArrowDown');
-  await page.clock.runFor(380);
+  await page.clock.runFor(760);
   await page.locator('#pause').dispatchEvent('click');
   await expect(page.getByText('Progress saved on this device.')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cybertron-learning-quest.alphabet-hunt')!).round.player))
@@ -417,7 +417,7 @@ for (const input of ['keyboard', 'touch']) {
       const bounds = (await button.boundingBox())!;
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{x: bounds.x + 24, y: bounds.y + 24}] });
     } else await page.keyboard.down('ArrowRight');
-    await page.clock.runFor(380);
+    await page.clock.runFor(760);
     if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     else await page.keyboard.up('ArrowRight');
     await page.clock.runFor(500);
@@ -483,7 +483,7 @@ test('restores Swedish Arcade settings and waits for Resume before moving the pa
   await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
 
   await page.getByRole('button', { name: 'Fortsätt' }).dispatchEvent('click');
-  await page.clock.runFor(410);
+  await page.clock.runFor(820);
   await page.locator('#pause').dispatchEvent('click');
   await expect(page.getByText('Dina framsteg har sparats på den här enheten.')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cybertron-learning-quest.alphabet-hunt')!).motion.grace))
@@ -707,4 +707,47 @@ test('can replay after the first audio request fails', async ({ page, browserNam
     (audio: HTMLAudioElement) => audio.currentTime,
   )).toBeGreaterThan(0);
   await expect(page.locator('#audio-status')).toBeEmpty();
+});
+
+test('changes speed mid-step without jumping and remembers the selection in Swedish', async ({ page }) => {
+  await openTimedGame(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  const speed = page.getByLabel('Movement speed');
+  await expect(speed).toHaveValue('normal');
+  await page.keyboard.down('ArrowRight');
+  await page.clock.runFor(160);
+  await speed.selectOption('slow');
+  await page.clock.runFor(200);
+  await page.keyboard.up('ArrowRight');
+  await page.locator('#pause').dispatchEvent('click');
+  await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cybertron-learning-quest.alphabet-hunt')!));
+  expect(saved.round.player.x).toBe(1);
+  expect(saved.motion.elapsed).toBe(140);
+  await page.reload();
+  await expect(speed).toHaveValue('slow');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#language').selectOption('sv-SE');
+  await expect(page.getByLabel('Hastighet')).toHaveValue('slow');
+  await expect(page.locator('#speed option')).toHaveText(['Långsam', 'Normal', 'Snabb', 'Mycket snabb']);
+});
+
+test('all four speeds pace the Arcade player and robots together', async ({ page }) => {
+  await openTimedGame(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.locator('#play-style').selectOption('arcade');
+  page.on('dialog', dialog => dialog.accept());
+  for (const [speed, elapsed] of [['slow', 30], ['normal', 50], ['fast', 75], ['veryFast', 100]] as const) {
+    await page.locator('#speed').selectOption(speed);
+    await page.locator('#start-level').dispatchEvent('click');
+    await page.locator('#speed').blur();
+    await page.keyboard.press('ArrowDown');
+    await page.clock.runFor(100);
+    await page.locator('#pause').dispatchEvent('click');
+    await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cybertron-learning-quest.alphabet-hunt')!));
+    expect(saved.speed).toBe(speed);
+    expect((saved.round.player.y - 1) * 80 + saved.motion.elapsed).toBe(elapsed);
+    expect(saved.motion.enemies.map((robot: { elapsed: number }) => robot.elapsed)).toEqual([elapsed, elapsed, elapsed]);
+  }
 });

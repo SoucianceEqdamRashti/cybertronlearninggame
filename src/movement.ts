@@ -1,6 +1,12 @@
 import { directions, exitIsOpen, exitTile, offsets, patrolTile, protectedTile, sameTile, type Direction, type Round, type Tile } from './maze';
 import { worlds } from './worlds';
 
+export const speedFactors = { slow: 0.3, normal: 0.5, fast: 0.75, veryFast: 1 };
+export type Speed = keyof typeof speedFactors;
+export function parseSpeed(value: unknown): Speed {
+  return typeof value === 'string' && Object.hasOwn(speedFactors, value) ? value as Speed : 'normal';
+}
+
 // Milliseconds per tile, in sprite order. Larger values give children more time.
 export const robotTiming = { patrol: 380, pursuit: 300, intercept: 340 };
 function durations(timing: typeof robotTiming) {

@@ -22,6 +22,8 @@ Missed letters come back for practice after another letter. English and Swedish 
 
 **Relaxed** is the default play style, with a gentler movement pace and no enemies or time limit. Set **Play style → Arcade** for faster movement, a roaming patrol, a direct pursuer and an interceptor that aims ahead of you, starting in **Neon Market**. A bump sends you back to the starting tile while keeping the same clue and wrong-pickup count. Changing play style restarts the current round.
 
+**Movement speed** changes the pace immediately without restarting a round. Choose **Slow** (30%), **Normal** (50%, the default), **Fast** (75%) or **Very fast** (the original pace). Arcade robots slow down with you. The game remembers your choice on this device.
+
 Hold an arrow key or direction button to keep moving. In Relaxed, release it to stop at the next tile center. In Arcade, tap or swipe once to keep going, turn early to take the next opening, or reverse immediately. Robots patrol away from the starting area and give you a short head start after a bump. [Compare gameplay recordings and checks](docs/gameplay-acceptance.md).
 
 Select **Pause** to save your exact spot. The game also saves at new rounds, wrong pickups, completions, and settings changes. A saved round opens paused after a reload, and you can hear the clue before selecting **Resume**. Saves stay in this browser. Use the HTTPS site or the localhost preview for saving. If another tab saves newer progress, reload to continue from that save.

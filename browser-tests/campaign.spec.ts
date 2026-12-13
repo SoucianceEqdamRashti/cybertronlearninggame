@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createRound, directions, exitTile, move, roundAnswer, type Direction, type Tile } from '../src/maze';
 import type { Exercise } from '../src/alphabet-hunt';
 
-const stepDelay = 180;
+const stepDelay = 340;
 
 async function open(page: Page) {
   await page.clock.install();
@@ -278,7 +278,7 @@ test('renders the player between tile centers during a keyboard step', async ({ 
   await page.keyboard.press('ArrowRight');
   await page.clock.runFor(80);
   const during = await heroLeft();
-  await page.clock.runFor(120);
+  await page.clock.runFor(280);
   const finish = await heroLeft();
   expect(finish - start).toBe(32);
   expect(during).toBeGreaterThan(start);
