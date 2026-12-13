@@ -1,3 +1,4 @@
+import { openClassic, continueGame } from './start';
 import { expect, test, type Page } from '@playwright/test';
 import { createRound, directions, exitTile, move, roundAnswer, type Direction, type Tile } from '../src/maze';
 import type { Exercise } from '../src/alphabet-hunt';
@@ -6,7 +7,7 @@ const stepDelay = 340;
 
 async function open(page: Page) {
   await page.clock.install();
-  await page.goto('/');
+  await openClassic(page);
   await expect(page.locator('#maze canvas')).toBeVisible();
 }
 
@@ -76,8 +77,9 @@ for (const { mode, title, language, word, complete } of [
         await page.getByRole('button', { name: 'Pausa' }).click();
         await expect(page.getByText('Dina framsteg har sparats på den här enheten.')).toBeVisible();
         await page.reload();
+        await continueGame(page, 'sv-SE');
         await expect(page.locator('#level-progress')).toContainText('2 / 4');
-        await page.getByRole('button', { name: 'Fortsätt' }).click();
+        await expect(page.locator('#pause')).toHaveText('Pausa');
       }
     }
     await walk(page, round, exitTile);
@@ -202,7 +204,8 @@ test.describe('campaign persistence', () => {
       await context.setOffline(true);
     }
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await continueGame(page);
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     await page.locator('#game-menu summary').click();
     await expect(page.getByRole('combobox', { name: 'Robot form' })).toHaveValue('lumen');
     await expect(page.locator('#game-options option[value="courier"]')).toBeEnabled();
@@ -213,6 +216,7 @@ test.describe('campaign persistence', () => {
     await expect(page.locator('#game-options select').filter({ has: page.locator('option[value="lumen"]') })).toHaveValue('lumen');
     if (browserName === 'chromium') {
       await page.reload();
+      await continueGame(page, 'sv-SE');
       await expect(page.locator('#language')).toHaveValue('sv-SE');
       for (const unlock of ['transit', 'garden', 'courier', 'turbo', 'lumen']) {
         await expect(page.locator(`#game-options option[value="${unlock}"]`)).toBeEnabled();
@@ -233,6 +237,7 @@ test('plays music in a district, ducks it under speech, and saves its own mute s
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByText('Progress saved on this device.')).toBeVisible();
   await page.reload();
+  await continueGame(page);
   await page.locator('#audio-settings-label').click();
   await expect(page.locator('#music-volume')).toHaveValue('0');
 });
@@ -323,6 +328,7 @@ test('keeps the southern exit visible during play', async ({ page }) => {
 
 test('starts with three new performers available and restores the chosen performer', async ({ page }) => {
   await open(page);
+  await page.locator('#game-menu summary').click();
   const character = page.getByRole('combobox', { name: 'Character', exact: true });
   const form = page.getByRole('combobox', { name: 'Robot form' });
   for (const id of ['nova', 'lyra', 'echo']) {
@@ -336,6 +342,43 @@ test('starts with three new performers available and restores the chosen perform
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByText('Progress saved on this device.')).toBeVisible();
   await page.reload();
+  await continueGame(page);
   await page.locator('#game-menu summary').click();
   await expect(character).toHaveValue('echo');
 });
+
+for (const touch of [false, true]) {
+  test.describe(touch ? 'touch journey' : 'keyboard journey', () => {
+    test.use({ hasTouch: touch, viewport: touch ? { width: 360, height: 740 } : { width: 1280, height: 800 } });
+    test('solving the first letter opens the gate and unlocks words', async ({ page }) => {
+      await page.clock.install();
+      await page.goto('/');
+      const select = async (selector: string) => {
+        const button = page.locator(selector).first();
+        if (touch) await button.tap();
+        else await button.click();
+      };
+      await select(touch ? '#welcome [lang="sv-SE"]' : '#welcome [lang="en-GB"]');
+      await select('#choices button');
+      await select('#choices button');
+      let round = createRound(0, buildExercise(['B'], () => ['B', 'C', 'D', 'E']), 'relaxed', 'neon', 'slow');
+      for (const tile of [round.cubes.find(cube => cube.letter === 'B')!.tile, exitTile]) {
+        for (const direction of routeTo(round, tile)) {
+          if (touch) await select(`[data-direction="${direction}"]`);
+          else await page.keyboard.press(`Arrow${direction[0].toUpperCase()}${direction.slice(1)}`);
+          await page.clock.runFor(540);
+          round = move(round, direction);
+        }
+        if (tile !== exitTile) {
+          await expect(page.locator('#objective')).toContainText(touch ? 'porten' : 'gate');
+          await select('#speak');
+          await expect(page.locator('#prompt-audio')).toHaveAttribute('src', touch ? /sv-se-gate/ : /en-gb-gate/);
+        }
+      }
+      await select('#again');
+      await expect(page.locator('#word-slots')).toHaveText(touch ? 'K A T T' : 'C A T');
+      await expect(page.locator('#game-options option[value="transit"]')).toHaveJSProperty('disabled', false);
+      await expect(page.locator('#game-options option[value="garden"]')).toHaveJSProperty('disabled', true);
+    });
+  });
+}

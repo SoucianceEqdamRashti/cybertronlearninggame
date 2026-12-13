@@ -1,6 +1,14 @@
 # Cybertron Learning Quest
 
-Choose a level to play **Alphabet Hunt**, **Word Builder**, or **Number Mission** in English or Swedish. Use arrow keys, direction buttons, or swipes to move. The optional first-round guide teaches movement and clue replay as you collect **B**.
+## Start playing
+
+1. Tap the Swedish or British flag.
+2. Pick **Easy / Lätt**, **Normal**, **Difficult / Svår** or **Very Difficult / Mycket svår**. More stars mean faster movement, faster patrols and fewer shortcuts. One star has no enemies.
+3. Tap a portrait to start Alphabet Hunt in Neon Market. Use the arrows or swipe to find **B**, then go to the green gate.
+
+Use the speaker for help and the back arrow to change a choice. **Next** takes you to illustrated words in Transit Works, then counting in Sky Gardens. The three districts repeat with new clues. Scheduled reviews may give you another exercise before you move on. **Learning** lets you choose a mode and learning level separately during play. Starting a level there stays on that track. Pick a difficulty and portrait again to return to guided play.
+
+**Can a six-year-old start playing independently, without an adult explaining any menu?** To check, offer a fresh game without prompting. Observe whether the child picks a flag, difficulty and portrait, moves and finds the first letter. Repeat on a touch device and check whether they can find Continue on a return visit. Record any hesitation or help needed.
 
 Each district has a 19 × 14 maze. On wider screens, the controls sit to the left, the objective stays above the board, and the whole board scales to fit the window. On a portrait phone, the maze uses the available width.
 
@@ -20,13 +28,13 @@ After a wrong cube, a short sound and a written cue encourage you to try again. 
 
 Missed letters come back for practice after another letter. English and Swedish keep separate review queues, including when a round restarts or you change languages.
 
-**Relaxed** is the default play style, with a gentler movement pace and no enemies or time limit. Set **Play style → Arcade** for faster movement, a roaming patrol, a direct pursuer and an interceptor that aims ahead of you, starting in **Neon Market**. A bump sends you back to the starting tile while keeping the same clue and wrong-pickup count. Changing play style restarts the current round.
+Older saves retain their play style and speed controls. **Relaxed** is the one-star play style, with a gentler movement pace and no enemies or time limit. Set **Play style → Arcade** for faster movement, a roaming patrol, a direct pursuer and an interceptor that aims ahead of you, starting in **Neon Market**. A bump sends you back to the starting tile while keeping the same clue and wrong-pickup count. Changing play style restarts the current round.
 
 **Movement speed** changes the pace immediately without restarting a round. Choose **Slow** (30%), **Normal** (50%, the default), **Fast** (75%) or **Very fast** (the original pace). Arcade robots slow down with you. The game remembers your choice on this device.
 
 Hold an arrow key or direction button to keep moving. In Relaxed, release it to stop at the next tile center. In Arcade, tap or swipe once to keep going, turn early to take the next opening, or reverse immediately. Robots patrol away from the starting area and give you a short head start after a bump. [Compare gameplay recordings and checks](docs/gameplay-acceptance.md).
 
-Select **Pause** to save your exact spot. The game also saves at new rounds, wrong pickups, completions, and settings changes. A saved round opens paused after a reload, and you can hear the clue before selecting **Resume**. Saves stay in this browser. Use the HTTPS site or the localhost preview for saving. If another tab saves newer progress, reload to continue from that save.
+Select **Pause** to save your exact spot. The game also saves at new rounds, wrong pickups, completions, and settings changes. After reloading, choose the same flag and **Continue** to resume your saved round. Switching languages can restart an unfinished clue after confirmation. Saves stay in this browser. Use the HTTPS site or the localhost preview for saving. If another tab saves newer progress, reload to continue from that save.
 
 The three districts, twelve word pictures, and audio effects were made for this game. The two language packs include all 26 English and all 29 Swedish letters in both cases. See the [design](docs/design.md), [audio and art provenance](docs/prompt-audio.md), and [release verification and device checklist](docs/release-verification.md).
 

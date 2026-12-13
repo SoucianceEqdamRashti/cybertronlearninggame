@@ -8,6 +8,8 @@ type Course = `${Language}:${Curriculum}`;
 type CourseState = { next: number; pending: string[] };
 export type CampaignCheckpoint = {
   mode: GameMode; learning: LearningLevel; world: WorldId; avatar: Avatar; form: Form;
+  // Absent on saves from before the difficulty picker.
+  guided?: boolean;
   districtPlay: boolean; score: number; cleared: WorldId[]; reviewed: boolean; reducedMotion: boolean; music: number;
   courses: Partial<Record<Course, CourseState>>;
   review: { id: string; missed: boolean } | null;
@@ -56,6 +58,7 @@ export function parseCampaign(value: unknown, language: Language): CampaignCheck
     || !cleared.every(id => worldAvailable(id, cleared)) || !worldAvailable(world, cleared)
     || !avatarAvailable(avatar, cleared) || !formAvailable(form, cleared)) return;
 
+  if (value.guided !== undefined && typeof value.guided !== 'boolean') return;
   const normalized: CampaignCheckpoint['courses'] = {};
   for (const [key, state] of Object.entries(courses)) {
     // Locale tags contain a hyphen, so split the key at its separator first.
@@ -73,7 +76,7 @@ export function parseCampaign(value: unknown, language: Language): CampaignCheck
       || !lessonIds(language, curriculum(mode, learning)).includes(review.id)) return;
     active = { id: review.id, missed: review.missed };
   }
-  return { mode, learning, world, avatar, form, districtPlay, score, cleared, reviewed, reducedMotion, music, courses: normalized, review: active };
+  return { guided: value.guided, mode, learning, world, avatar, form, districtPlay, score, cleared, reviewed, reducedMotion, music, courses: normalized, review: active };
 }
 
 export class Campaign {
@@ -116,6 +119,13 @@ export class Campaign {
       state.pending = state.pending.filter(id => id !== this.state.review?.id);
       this.state.reviewed = true;
     }
+  }
+
+  nextDistrict() {
+    if (!this.state.guided || this.state.review) return;
+    const index = worldIds.indexOf(this.state.world);
+    this.state.world = worldIds[(index + 1) % worldIds.length];
+    this.state.mode = gameModes[(index + 1) % gameModes.length];
   }
 
   advance(language: Language, exercise: Exercise) {

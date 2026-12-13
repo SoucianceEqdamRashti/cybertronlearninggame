@@ -1,3 +1,4 @@
+import { onboarding, instruction, welcomeCopy } from './onboarding';
 import Phaser from 'phaser';
 import { AlphabetHuntPractice } from './alphabet-hunt';
 import { createAudioOutput } from './audio-output';
@@ -79,7 +80,7 @@ let audioLevels: AudioLevels = savedGame?.audio ?? defaultAudioLevels;
 let roundNumber = savedGame?.roundNumber ?? 0;
 let startingRound = savedGame?.startingRound ?? createActiveRound();
 let round = savedGame?.round ?? startingRound;
-let paused = savedGame !== undefined && round.status !== 'complete';
+let paused = true;
 let savedOnPause = false;
 let audioRequest = 0;
 let movement = new Motion(round, savedGame?.motion);
@@ -87,7 +88,7 @@ let lastFrame = performance.now();
 
 function createActiveRound() {
   const exercise = campaign.exercise(practice.language, practice.exercise, locales[practice.language].objective(practice.exercise.letter));
-  return createRound(roundNumber, exercise, playStyle, campaign.state.world);
+  return createRound(roundNumber, exercise, playStyle, campaign.state.world, campaign.state.guided === undefined ? undefined : speed);
 }
 
 function showStatus() {
@@ -127,6 +128,9 @@ function showStatus() {
       break;
     case 'playing':
       status.textContent = playStyle === 'arcade' ? copy.arcadeHint : copy.hint;
+      if (campaign.state.guided !== undefined && playStyle === 'relaxed') {
+        status.textContent = tutorialComplete ? welcomeCopy[practice.language].move : '';
+      }
       break;
   }
 }
@@ -178,9 +182,20 @@ function showOffline() {
 
 function showTutorial() {
   const copy = locales[practice.language].tutorial;
-  tutorial.hidden = tutorialComplete;
+  const hearMove = document.querySelector<HTMLButtonElement>('#hear-move')!;
+  hearMove.hidden = campaign.state.guided === undefined || !audioLevels.speech;
+  hearMove.setAttribute('aria-label', welcomeCopy[practice.language].move);
+  hearMove.onclick = () => void playPrompt(instruction(practice.language, 'move'));
+  tutorial.hidden = tutorialComplete || exitIsOpen(round);
   document.querySelector('#tutorial-title')!.textContent = copy.title;
   tutorialSkip.textContent = copy.skip;
+  if (campaign.state.guided !== undefined) {
+    const labels = welcomeCopy[practice.language];
+    tutorialInstruction.textContent = labels.move;
+    tutorialSkip.textContent = '✓';
+    tutorialSkip.setAttribute('aria-label', copy.skip);
+    return;
+  }
   const step = tutorialStep === 'replay' && audioLevels.speech === 0 ? 'read' : tutorialStep;
   tutorialInstruction.textContent = copy[step];
 }
@@ -195,8 +210,15 @@ function showVolume(channel: keyof AudioLevels) {
 function showLesson() {
   const copy = locales[practice.language];
   const lesson = round.exercise.lesson;
-  objective.textContent = exitIsOpen(round) && round.status !== 'complete'
-    ? copy.campaign.exit : lesson?.prompt ?? copy.objective(round.exercise.letter);
+  const labels = welcomeCopy[practice.language];
+  const gate = exitIsOpen(round) && round.status !== 'complete';
+  objective.textContent = gate ? copy.campaign.exit : lesson?.prompt ?? copy.objective(round.exercise.letter);
+  if (campaign.state.guided !== undefined) {
+    if (gate) objective.textContent = labels.gate;
+    else if (campaign.usesAlphabet) objective.textContent = labels.find + ' ' + round.exercise.letter;
+    speak.textContent = '🔊 ' + labels.listen;
+    tutorial.hidden = tutorialComplete || exitIsOpen(round);
+  }
   lessonVisual.replaceChildren();
   lessonVisual.hidden = true;
   if (lesson?.picture) {
@@ -223,7 +245,7 @@ function showLesson() {
   wordSlots.textContent = word
     ? [...word].map((letter, index) => index < round.stage || showWord ? letter : '·').join(' ')
     : '';
-  levelProgress.hidden = !lesson;
+  levelProgress.hidden = !lesson || (campaign.state.guided !== undefined && campaign.usesAlphabet);
   levelProgress.textContent = lesson ? `${round.stage} / ${lesson.steps.length} · ${copy.campaign.points(round.stage * 10)}` : '';
 }
 
@@ -232,9 +254,17 @@ revealClue.addEventListener('click', () => { revealWord = true; showLesson(); })
 function showLanguage() {
   const copy = locales[practice.language];
   document.documentElement.lang = practice.language;
+  const labels = welcomeCopy[practice.language];
+  const modern = campaign.state.guided !== undefined;
+  document.querySelector('main')!.classList.toggle('guided', modern);
+  document.querySelector('#home')!.textContent = '← ' + labels.back;
+  languageSelect.value = practice.language;
+  speedSelect.value = speed;
+  playStyleSelect.value = playStyle;
   document.querySelector('#district')!.textContent = copy.campaign.worlds[campaign.state.world];
   document.querySelector('#mission-title')!.textContent = copy.campaign.modes[campaign.state.mode];
   selectLevel = renderCampaignMenu(practice.language, campaign.state);
+  if (modern) document.querySelector('#game-menu-label')!.textContent = '⚙ ' + labels.settings;
   showOffline();
   document.querySelector('#language-label')!.textContent = copy.language;
   document.querySelector('#play-style-label')!.textContent = copy.playStyle;
@@ -254,7 +284,7 @@ function showLanguage() {
   document.querySelector('#directions')!.setAttribute('aria-label', copy.controls);
   speak.textContent = campaign.usesAlphabet ? copy.hear : copy.campaign.prompt;
   restart.textContent = copy.restart;
-  again.textContent = copy.again;
+  again.textContent = campaign.state.guided ? labels.next + ' →' : copy.again;
   showLesson();
   const source = round.exercise.audio;
   if (promptAudio.getAttribute('src') !== source) promptAudio.src = source;
@@ -304,9 +334,10 @@ musicSlider.addEventListener('change', () => {
   saveProgress();
 });
 
-async function playPrompt() {
+async function playPrompt(source = exitIsOpen(round) ? instruction(practice.language, 'gate') : round.exercise.audio) {
   if (audioLevels.speech === 0) return;
   stopAudio();
+  if (promptAudio.getAttribute('src') !== source) promptAudio.src = source;
   const request = audioRequest;
   const copy = locales[practice.language];
   if (promptAudio.error) promptAudio.load();
@@ -365,7 +396,7 @@ class MazeScene extends Phaser.Scene {
     const world = worlds[round.world];
     walls.clear();
     drawBackdrop(this.backdrop, round.world, 0);
-    world.grid.forEach((row, y) => Array.from(row).forEach((cell, x) => {
+    round.grid.forEach((row, y) => Array.from(row).forEach((cell, x) => {
       const left = x * tileSize;
       const top = y * tileSize;
       if (cell === '#') {
@@ -395,10 +426,11 @@ class MazeScene extends Phaser.Scene {
       const x = tile.x * tileSize + 16;
       const y = tile.y * tileSize + 16;
       this.cubeArtwork.fillStyle(worlds[round.world].glow, 0.24).fillRoundedRect(x - 13, y - 13, 26, 26, 4);
-      this.cubeArtwork.fillStyle(worlds[round.world].glow).fillRoundedRect(x - 10, y - 10, 20, 20, 3);
+      const radius = campaign.state.guided === undefined ? 10 : 13;
+      this.cubeArtwork.fillStyle(worlds[round.world].glow).fillRoundedRect(x - radius, y - radius, radius * 2, radius * 2, 3);
       return this.add.text(x, y, letter, {
         fontFamily: 'monospace',
-        fontSize: '16px',
+        fontSize: campaign.state.guided === undefined ? '16px' : letter.length > 1 ? '19px' : '23px',
         fontStyle: 'bold',
         color: '#101224',
       }).setOrigin(0.5);
@@ -516,7 +548,7 @@ function step(direction: Direction): boolean {
     musicOutput.stop(false);
     campaign.complete(practice.language, round.exercise, campaign.usesAlphabet && practice.isCleanReview);
     if (campaign.usesAlphabet) practice.completeExercise();
-    selectLevel = renderCampaignMenu(practice.language, campaign.state);
+    showLanguage();
     stopAudio();
     if (campaign.state.districtPlay) playEffect(pickupSound);
     showRoundControls();
@@ -606,9 +638,11 @@ function resetRound() {
 }
 
 function newRound() {
+  const finished = round.status === 'complete';
   roundNumber += 1;
   if (campaign.usesAlphabet) practice.advance();
   else campaign.advance(practice.language, round.exercise);
+  if (finished) campaign.nextDistrict();
   resetRound();
   restart.focus();
   startMusic();
@@ -617,6 +651,7 @@ function newRound() {
 
 document.querySelector('#start-level')!.addEventListener('click', () => {
   if (!confirmRoundReset(locales[practice.language].campaign.confirm)) return;
+  if (campaign.state.guided !== undefined) campaign.state.guided = false;
   const previousForm = campaign.state.form;
   Object.assign(campaign.state, selectLevel(), { districtPlay: true, review: null });
   gameMenu.open = false;
@@ -741,9 +776,49 @@ playStyleSelect.addEventListener('change', () => {
   resetRound();
 });
 
-languageSelect.value = practice.language;
-playStyleSelect.value = playStyle;
-gameMenu.open = !savedGame;
-showLanguage();
+const showChoices = onboarding(campaign.state, !!savedGame, (language, choice) => {
+  const changed = language !== practice.language;
+  if ((choice || changed) && !confirmRoundReset(changed ? locales[language].confirm : locales[language].campaign.confirm)) {
+    showChoices(language);
+    return;
+  }
+  if (changed) {
+    practice.changeLanguage(language);
+    campaign.state.review = null;
+  }
+  gameMenu.open = false;
+  if (choice) {
+    speed = choice.speed;
+    playStyle = speed === 'slow' ? 'relaxed' : 'arcade';
+    Object.assign(campaign.state, {
+      guided: true, districtPlay: true, avatar: choice.avatar, world: 'neon',
+      mode: 'alphabet', learning: 'intro', review: null,
+      form: choice.avatar === 'repair' ? campaign.state.form : 'standard',
+    });
+  }
+  if (choice || changed) resetRound();
+  else {
+    paused = movement.paused = false;
+    lastFrame = performance.now();
+    showLanguage();
+  }
+  if (round.status === 'complete') again.focus({ preventScroll: true });
+  else {
+    speak.focus({ preventScroll: true });
+    startMusic();
+    if (campaign.state.districtPlay) void playPrompt();
+  }
+  window.scrollTo(0, 0);
+}, source => {
+  if (source) void playPrompt(source);
+  else stopAudio();
+}, () => audioLevels.speech > 0);
+
+document.querySelector('#home')!.addEventListener('click', () => {
+  if (!paused && round.status !== 'complete') pauseButton.click();
+  paused = true;
+  musicOutput.stop(false);
+  showChoices(practice.language);
+});
 restart.addEventListener('click', newRound);
 again.addEventListener('click', newRound);

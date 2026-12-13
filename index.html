@@ -7,10 +7,28 @@
     <title>Cybertron Learning Quest</title>
   </head>
   <body>
-    <main>
+    <section id="welcome" aria-labelledby="question">
+      <div class="launch">
+        <div class="nav">
+          <button id="previous" hidden></button>
+          <div class="steps" aria-hidden="true"><i></i><i></i><i></i></div>
+          <button id="listen" hidden>
+            <svg viewBox="0 0 24 24" width="28" aria-hidden="true">
+              <path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2z"/>
+              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+            </svg>
+          </button>
+        </div>
+        <div class="brand">CYBERTRON</div>
+        <h1 id="question" tabindex="-1"></h1>
+        <button id="continue" hidden></button>
+        <div id="choices"></div>
+      </div>
+    </section>
+    <main hidden>
       <header class="heading">
         <p id="district">Neon Market</p>
-        <h1>Cybertron <br />Learning Quest</h1>
+        <h1>Cybertron</h1>
       </header>
       <div class="control-panel">
         <div class="game-settings">
@@ -24,6 +42,7 @@
             <button id="start-level" type="button">Start level</button>
           </details>
           <div class="prompt-controls">
+            <button id="home"></button>
             <button id="speak" type="button">Hear the letter</button>
             <button id="pause" type="button">Pause</button>
             <label for="language">
@@ -75,6 +94,7 @@
               <h2 id="tutorial-title"></h2>
               <p id="tutorial-instruction" aria-live="polite"></p>
             </div>
+            <button id="hear-move" hidden>🔊</button>
             <button id="tutorial-skip" type="button"></button>
           </section>
         </div>

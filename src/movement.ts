@@ -1,5 +1,4 @@
 import { directions, exitIsOpen, exitTile, offsets, patrolTile, protectedTile, sameTile, type Direction, type Round, type Tile } from './maze';
-import { worlds } from './worlds';
 
 export const speedFactors = { slow: 0.3, normal: 0.5, fast: 0.75, veryFast: 1 };
 export type Speed = keyof typeof speedFactors;
@@ -24,12 +23,12 @@ function neighbor(tile: Tile, direction: Direction): Tile {
 }
 
 function open(round: Round, tile: Tile) {
-  return worlds[round.world].grid[tile.y]?.[tile.x] === '.'
+  return round.grid[tile.y]?.[tile.x] === '.'
     && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, exitTile));
 }
 
 export function chooseRoute(round: Round, from: Tile, target: Tile, occupied: Tile[], last?: Tile): Tile {
-  const width = worlds[round.world].grid[0].length;
+  const width = round.grid[0].length;
   const queue = [{ tile: from, first: from }];
   const seen = new Set([from.y * width + from.x]);
   let reverse: Tile | undefined;
