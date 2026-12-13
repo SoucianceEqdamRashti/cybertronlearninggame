@@ -548,10 +548,10 @@ test('can reload a checkpoint written when the Arcade patrol first starts', asyn
 });
 
 test('continues in memory and shows a notice when a save write fails', async ({ page }) => {
-  await page.addInitScript(() => {
+  await openTimedGame(page);
+  await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Storage quota reached', 'QuotaExceededError'); };
   });
-  await openTimedGame(page);
   await reachFirstWrongCube(page);
   await expect(page.getByText('Saving is unavailable. You can still play in this tab.')).toBeVisible();
   await expect(page.locator('#status')).toHaveText('Try another cube. Look for B!');

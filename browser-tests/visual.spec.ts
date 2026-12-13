@@ -15,6 +15,7 @@ for (const { name, width, height, language } of [
     if (await page.locator('#game-menu').getAttribute('open') === null) await page.locator('#game-menu summary').click();
     // Classic saves predate the system motion preference.
     await page.locator('#game-options input[type=checkbox]').check();
+    await page.locator('.control-panel').evaluate(panel => panel.scrollTop = 0);
     // The test context blocks service workers. Offline status is verified separately.
     await expect(page.locator('#game-menu')).toHaveScreenshot(`menu-${name}.png`, {
       mask: [page.locator('#offline-status')], maskColor: '#211a37',
