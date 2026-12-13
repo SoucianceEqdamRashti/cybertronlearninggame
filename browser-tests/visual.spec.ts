@@ -1,3 +1,4 @@
+import { openClassic } from './start';
 import { expect, test } from '@playwright/test';
 
 for (const { name, width, height, language } of [
@@ -8,10 +9,13 @@ for (const { name, width, height, language } of [
     test.skip(process.platform !== 'win32' || process.env.PLAYWRIGHT_CHANNEL !== 'msedge', 'Visual baselines use Edge on Windows');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await openClassic(page);
     await expect(page.locator('#maze canvas')).toBeVisible();
     await page.locator('#language').selectOption(language);
     if (await page.locator('#game-menu').getAttribute('open') === null) await page.locator('#game-menu summary').click();
+    // Classic saves predate the system motion preference.
+    await page.locator('#game-options input[type=checkbox]').check();
+    await page.locator('.control-panel').evaluate(panel => panel.scrollTop = 0);
     // The test context blocks service workers. Offline status is verified separately.
     await expect(page.locator('#game-menu')).toHaveScreenshot(`menu-${name}.png`, {
       mask: [page.locator('#offline-status')], maskColor: '#211a37',

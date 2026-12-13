@@ -79,6 +79,33 @@ describe('Campaign lessons', () => {
     }
   });
 
+  it('keeps scheduled word reviews before moving on to counting', () => {
+    const campaign = new Campaign();
+    Object.assign(campaign.state, { guided: true, districtPlay: true });
+    const lesson = () => campaign.exercise('en-GB', selectExercise('en-GB', 0), '');
+    function finish() {
+      const current = lesson();
+      campaign.complete('en-GB', current, false);
+      campaign.advance('en-GB', current);
+      campaign.nextDistrict();
+    }
+    finish();
+    expect(campaign.state).toMatchObject({ world: 'transit', mode: 'words' });
+    const first = lesson().lesson!.word;
+    campaign.recordMiss('en-GB', lesson());
+    finish();
+    expect(campaign.state).toMatchObject({ world: 'garden', mode: 'numbers' });
+    finish();
+    expect(campaign.state).toMatchObject({ world: 'neon', mode: 'alphabet' });
+    finish();
+    expect(lesson().lesson!.word).not.toBe(first);
+    finish();
+    expect(lesson().lesson!.word).toBe(first);
+    finish();
+    expect(campaign.state.reviewed).toBe(true);
+    expect(campaign.state.mode).toBe('numbers');
+  });
+
   it('unlocks districts and characters across languages and keeps review queues in the original course', () => {
     const campaign = new Campaign();
     campaign.state.mode = 'words';

@@ -1,5 +1,15 @@
 import type { Exercise } from './alphabet-hunt';
 import { worlds, type WorldId } from './worlds';
+import type { Speed } from './movement';
+
+// Opening shortcuts preserves the routes used to place the lesson cubes.
+function streets(world: WorldId, difficulty: Speed) {
+  const spacing = { slow: 2, normal: 3, fast: 5, veryFast: 0 }[difficulty];
+  const grid = worlds[world].grid;
+  if (!spacing) return grid;
+  return grid.map((row, y) => y === 0 || y === grid.length - 1 ? row :
+    [...row].map((cell, x) => x && x < row.length - 1 && (x + y) % spacing === 0 ? '.' : cell).join(''));
+}
 
 export const maze = worlds.neon.grid;
 
@@ -13,6 +23,8 @@ export const wrongPickupThresholds = { replay: 2, highlight: 4, restart: 5 } as 
 
 
 export type Round = Readonly<{
+  grid: readonly string[];
+  difficulty: Speed;
   seed: number;
   world: WorldId;
   stage: number;
@@ -117,9 +129,9 @@ function cubesFor(seed: number, exercise: Exercise, stage: number, world: WorldI
   });
 }
 
-export function createRound(seed: number, exercise: Exercise, playStyle: PlayStyle = 'relaxed', world: WorldId = 'neon'): Round {
+export function createRound(seed: number, exercise: Exercise, playStyle: PlayStyle = 'relaxed', world: WorldId = 'neon', difficulty: Speed = 'veryFast'): Round {
   return {
-    seed, exercise, world, player: spawn, stage: 0, cubes: cubesFor(seed, exercise, 0, world),
+    seed, exercise, world, difficulty, grid: streets(world, difficulty), player: spawn, stage: 0, cubes: cubesFor(seed, exercise, 0, world),
     patrolStep: playStyle === 'arcade' ? 0 : null, hunters: playStyle === 'arcade' ? hunterSpawns : [],
     wrongPickups: 0, status: 'playing',
   };
@@ -145,7 +157,7 @@ export function restoreRound(initial: Round, checkpoint: RoundCheckpoint): Round
   const { patrolStep, status, wrongPickups, stage, hunters = initial.hunters } = checkpoint;
   const player = checkpoint.hunters === undefined && status === 'complete' && initial.exercise.lesson && sameTile(checkpoint.player, oldExit)
     ? exitTile : checkpoint.player;
-  if (worlds[initial.world].grid[player.y]?.[player.x] !== '.' || (patrolStep !== null && wrongPickups >= wrongPickupThresholds.restart)) return;
+  if (initial.grid[player.y]?.[player.x] !== '.' || (patrolStep !== null && wrongPickups >= wrongPickupThresholds.restart)) return;
   if (initial.patrolStep === null ? patrolStep !== null : patrolStep === null || !patrolRoute[patrolStep]) return;
   if (stage > (initial.exercise.lesson?.steps.length ?? 0)) return;
   if (hunters.length !== initial.hunters.length || hunters.some((tile, index) => !hunterCanEnter({ ...initial, stage }, tile)
@@ -179,7 +191,7 @@ export function protectedTile(tile: Tile): boolean {
 }
 
 function hunterCanEnter(round: Round, tile: Tile): boolean {
-  return worlds[round.world].grid[tile.y]?.[tile.x] === '.' && !protectedTile(tile)
+  return round.grid[tile.y]?.[tile.x] === '.' && !protectedTile(tile)
     && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, exitTile));
 }
 
@@ -187,7 +199,7 @@ export function move(round: Round, direction: Direction): Round {
   if (round.status === 'complete') return round;
   const offset = offsets[direction];
   const player = { x: round.player.x + offset.x, y: round.player.y + offset.y };
-  if (worlds[round.world].grid[player.y]?.[player.x] !== '.') return round;
+  if (round.grid[player.y]?.[player.x] !== '.') return round;
   if (round.exercise.lesson && sameTile(player, exitTile)) {
     return exitIsOpen(round) ? { ...round, player, status: 'complete' } : round;
   }
@@ -199,7 +211,7 @@ export function move(round: Round, direction: Direction): Round {
   if (cube.letter !== roundAnswer(round)) {
     const wrongPickups = round.wrongPickups + 1;
     if (round.patrolStep !== null && wrongPickups === wrongPickupThresholds.restart) {
-      return { ...createRound(round.seed, round.exercise, 'arcade', round.world), status: 'restarted' };
+      return { ...createRound(round.seed, round.exercise, 'arcade', round.world, round.difficulty), status: 'restarted' };
     }
     return { ...round, player, wrongPickups, status: 'retry' };
   }

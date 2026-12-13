@@ -120,7 +120,7 @@ export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported
   const practice = new AlphabetHuntPractice(practiceCheckpoint);
   const campaign = new Campaign(settings);
   const exercise = campaign.exercise(language, practice.exercise, locales[language].objective(practice.exercise.letter));
-  const startingRound = createRound(roundNumber, exercise, playStyle, campaign.state.world);
+  const startingRound = createRound(roundNumber, exercise, playStyle, campaign.state.world, settings.guided === undefined ? undefined : parseSpeed(value.speed));
   const round = restoreRound(startingRound, roundCheckpoint);
   if (!round) return 'invalid';
   const motion = value.version === version ? value.motion as MotionSave : undefined;

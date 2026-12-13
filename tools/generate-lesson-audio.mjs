@@ -14,7 +14,19 @@ await mkdir(destination, { recursive: true });
 
 for (const language of ['en-GB', 'sv-SE']) {
   const swedish = language === 'sv-SE';
-  const lines = {};
+  const lines = swedish ? {
+    difficulty: 'Välj hur svårt det ska vara. En stjärna är lätt. Då finns det inga fiender.',
+    character: 'Välj vem du vill spela som. Tryck på en bild.',
+    resume: 'Tryck på den gröna pilen för att fortsätta, eller välj hur svårt det ska vara.',
+    gate: 'Gå till den gröna porten längst ner till höger.',
+    move: 'Tryck på pilarna eller svep för att flytta dig.',
+  } : {
+    difficulty: 'Choose how hard to play. One star is easy. There are no enemies.',
+    character: 'Choose who to play as. Tap a picture.',
+    resume: 'Tap the green arrow to continue, or choose how hard to play.',
+    gate: 'Go to the green gate at the bottom right.',
+    move: 'Tap the arrows or swipe to move.',
+  };
   for (const letter of alphabetLetters[language]) {
     lines[`lower-${letter.toLowerCase()}`] = `${swedish ? 'Hitta lilla' : 'Find lowercase'} <say-as interpret-as="characters">${letter}</say-as>.`;
   }

@@ -119,3 +119,18 @@ describe('Alphabet Hunt', () => {
 function tileKey(tile: Tile): string {
   return `${tile.x},${tile.y}`;
 }
+
+it.each(worldIds)('adds walls at every difficulty in %s without closing existing routes', world => {
+  let walls = 0;
+  for (const speed of ['slow', 'normal', 'fast', 'veryFast'] as const) {
+    const round = createRound(0, firstExercise, speed === 'slow' ? 'relaxed' : 'arcade', world, speed);
+    const count = round.grid.join('').split('#').length - 1;
+    expect(count).toBeGreaterThan(walls);
+    walls = count;
+    for (const [y, row] of worlds[world].grid.entries()) {
+      for (const [x, cell] of [...row].entries()) {
+        if (cell === '.') expect(round.grid[y][x]).toBe('.');
+      }
+    }
+  }
+});

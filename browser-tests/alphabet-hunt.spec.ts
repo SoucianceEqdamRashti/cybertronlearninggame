@@ -1,3 +1,4 @@
+import { openClassic, continueGame } from './start';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const relaxedStepMs = 340;
@@ -5,7 +6,7 @@ const arcadeStepMs = 160;
 
 async function openTimedGame(page: Page) {
   await page.clock.install();
-  await page.goto('/');
+  await openClassic(page);
   await expect(page.locator('#maze canvas')).toBeVisible();
   const chooser = page.locator('#game-menu[open] summary');
   if (await chooser.isVisible()) await chooser.click();
@@ -137,7 +138,7 @@ test('allows pinch zoom on the maze in a phone viewport', async ({ browser, brow
   test.skip(browserName !== 'chromium', 'Native touch dispatch uses the Chromium DevTools protocol');
   const page = await browser.newPage({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 360, height: 740 } });
   try {
-    await page.goto('/');
+    await openClassic(page);
     const canvas = page.locator('#maze canvas');
     await expect(canvas).toBeVisible();
     await canvas.scrollIntoViewIfNeeded();
@@ -160,7 +161,7 @@ test('allows pinch zoom on the maze in a phone viewport', async ({ browser, brow
 });
 
 test('switches the written and spoken prompt together and replays the selected language', async ({ page }) => {
-  await page.goto('/');
+  await openClassic(page);
   await expect(page.locator('#maze canvas')).toBeVisible();
   const clip = page.locator('#prompt-audio');
 
@@ -190,7 +191,7 @@ test('switches the written and spoken prompt together and replays the selected l
 });
 
 test('only switches language mid-round after the player confirms a restart', async ({ page }) => {
-  await page.goto('/');
+  await openClassic(page);
   await expect(page.locator('#maze canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Move right' }).click();
   page.once('dialog', dialog => dialog.dismiss());
@@ -437,6 +438,8 @@ test('reloads a paused round and restores its position, attempts, and missed let
   await expect(page.getByText('Progress saved on this device.')).toBeVisible();
 
   await page.reload();
+  await continueGame(page);
+  await page.locator('#pause').click();
   await expect(page.locator('#maze canvas')).toBeVisible();
   const resume = page.getByRole('button', { name: 'Resume' });
   await expect(resume).toBeVisible();
@@ -473,6 +476,8 @@ test('restores Swedish Arcade settings and waits for Resume before moving the pa
 
   await page.reload();
   await page.clock.runFor(1_500);
+  await continueGame(page, 'sv-SE');
+  await page.locator('#pause').dispatchEvent('click');
   await expect(page.locator('#language')).toHaveValue('sv-SE');
   await expect(page.locator('#play-style')).toHaveValue('arcade');
   const status = page.locator('#status');
@@ -494,6 +499,7 @@ test('stale tabs cannot overwrite a completed round and reloading does not award
   await openTimedGame(page);
   const stale = await page.context().newPage();
   await stale.goto('/');
+  await continueGame(stale);
   await expect(stale.locator('#maze canvas')).toBeVisible();
   await page.bringToFront();
 
@@ -514,6 +520,7 @@ test('stale tabs cannot overwrite a completed round and reloading does not award
   await expect(stale.getByText('Another tab saved newer progress. Reload to continue from that save.')).toBeVisible();
   await page.bringToFront();
   await page.reload();
+  await continueGame(page);
   await expect(page.getByText('Market powered!')).toBeVisible();
   await expect.poll(completedRounds).toBe(1);
   await page.getByRole('button', { name: 'Play again' }).click();
@@ -521,7 +528,7 @@ test('stale tabs cannot overwrite a completed round and reloading does not award
 });
 
 test('can reload a checkpoint written when the Arcade patrol first starts', async ({ page }) => {
-  await page.goto('/');
+  await openClassic(page);
   await expect(page.locator('#maze canvas')).toBeVisible();
   await page.evaluate(() => {
     // At this browser-clock value, subtracting a 650 ms deadline can round above 650.
@@ -530,19 +537,21 @@ test('can reload a checkpoint written when the Arcade patrol first starts', asyn
   await page.locator('#play-style').selectOption('arcade');
   await expect.poll(() => page.evaluate(() => {
     const raw = localStorage.getItem('cybertron-learning-quest.alphabet-hunt');
-    return raw && JSON.parse(raw).motion.enemies.length;
+    return raw && JSON.parse(raw).motion?.enemies.length;
   })).toBe(3);
 
   await page.reload();
+  await continueGame(page);
+  await page.locator('#pause').click();
   await expect(page.locator('#play-style')).toHaveValue('arcade');
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
 });
 
 test('continues in memory and shows a notice when a save write fails', async ({ page }) => {
-  await page.addInitScript(() => {
+  await openTimedGame(page);
+  await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Storage quota reached', 'QuotaExceededError'); };
   });
-  await openTimedGame(page);
   await reachFirstWrongCube(page);
   await expect(page.getByText('Saving is unavailable. You can still play in this tab.')).toBeVisible();
   await expect(page.locator('#status')).toHaveText('Try another cube. Look for B!');
@@ -585,6 +594,7 @@ test('keeps sound effects audible when speech is muted and restores both levels 
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByText('Progress saved on this device.')).toBeVisible();
   await page.reload();
+  await continueGame(page);
   await page.getByText('Audio settings', { exact: true }).click();
   await expect(speech).toHaveValue('0');
   await expect(effects).toHaveValue('35');
@@ -619,6 +629,7 @@ test('mutes effects without changing spoken replay or the automatic second-miss 
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByText('Progress saved on this device.')).toBeVisible();
   await page.reload();
+  await continueGame(page);
   await page.getByRole('button', { name: 'Hear the letter' }).click();
   await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
   await expect(clip).toHaveJSProperty('volume', 0.45);
@@ -685,6 +696,7 @@ test('teaches movement and replay on the first round and remembers tutorial comp
     return raw && JSON.parse(raw).tutorialComplete;
   })).toBe(true);
   await page.reload();
+  await continueGame(page);
   await expect(page.getByText('Market powered!')).toBeVisible();
   await expect(tutorial).toBeHidden();
 });
@@ -693,7 +705,7 @@ test('can replay after the first audio request fails', async ({ page, browserNam
   test.skip(browserName === 'webkit', 'WebKit media requests bypass Playwright route interception on this runner');
   const prompt = /\/en-gb-b(?:-[^/]+)?\.wav$/;
   await page.route(prompt, route => route.fulfill({ status: 503 }), { times: 1 });
-  await page.goto('/');
+  await openClassic(page);
   const hear = page.getByRole('button', { name: 'Hear the letter' });
 
   await hear.click();
@@ -725,6 +737,7 @@ test('changes speed mid-step without jumping and remembers the selection in Swed
   expect(saved.round.player.x).toBe(1);
   expect(saved.motion.elapsed).toBe(140);
   await page.reload();
+  await continueGame(page);
   await expect(speed).toHaveValue('slow');
   page.once('dialog', dialog => dialog.accept());
   await page.locator('#language').selectOption('sv-SE');

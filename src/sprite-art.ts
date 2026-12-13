@@ -15,9 +15,23 @@ const performerArt = {
 
 export function drawHero(graphics: Phaser.GameObjects.Graphics, avatar: Avatar, form: Form, direction: Direction, phase: number) {
   graphics.clear();
-  const paint = (color: number, x: number, y: number, width: number, height: number) => {
+  paintHero((color, x, y, width, height) => {
     graphics.fillStyle(color).fillRect(x, y, width, height);
-  };
+  }, avatar, form, direction, phase);
+}
+
+export function portrait(avatar: Avatar, form: Form = 'standard') {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext('2d')!;
+  paintHero((color, x, y, width, height) => {
+    ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
+    ctx.fillRect(x + 16, y + 16, width, height);
+  }, avatar, form, 'down', 0);
+  return canvas;
+}
+
+function paintHero(paint: (color: number, x: number, y: number, width: number, height: number) => void, avatar: Avatar, form: Form, direction: Direction, phase: number) {
   const glance = direction === 'left' ? -2 : direction === 'right' ? 2 : 0;
   const step = phase % 2;
   paint(ink, -10, -5, 20, 15);
