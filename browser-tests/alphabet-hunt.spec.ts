@@ -749,10 +749,13 @@ test('all four speeds pace the Arcade player and robots together', async ({ page
   await openTimedGame(page);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.locator('#play-style').selectOption('arcade');
-  page.on('dialog', dialog => dialog.accept());
   for (const [speed, elapsed] of [['slow', 30], ['normal', 50], ['fast', 75], ['veryFast', 100]] as const) {
     await page.locator('#speed').selectOption(speed);
     await page.locator('#start-level').dispatchEvent('click');
+    if (speed !== 'slow') {
+      await page.locator('#change-round [value=change]').dispatchEvent('click');
+      await expect(page.locator('#pause')).toHaveText('Pause');
+    }
     await page.locator('#speed').blur();
     await page.keyboard.press('ArrowDown');
     await page.clock.runFor(100);

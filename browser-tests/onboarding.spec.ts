@@ -128,9 +128,69 @@ test('listening hides the answer and counting shows cubes, even across a briefin
   await page.getByLabel('Lärandenivå').selectOption('intro');
   await page.locator('#start-level').click();
   await expect(page.locator('#example i')).toHaveCount(1);
+  await expect(page.locator('#briefing')).toContainText('Räkna kuberna');
+  await page.locator('#speech-volume').press('Home');
+  await page.locator('#brief-replay').click();
+  await expect(page.locator('#speech-volume')).toHaveValue('50');
+  await expect.poll(() => page.locator('#prompt-audio').evaluate((clip: HTMLAudioElement) => clip.currentTime)).toBeGreaterThan(0);
+  await expect(page.locator('#prompt-audio')).toHaveAttribute('src', /sv-se-count/);
   await page.reload();
   await page.locator('#welcome [lang="sv-SE"]').click();
   await page.locator('#continue').click();
-  await expect(page.locator('#ready')).toContainText('Klar');
+  await expect(page.locator('#ready')).toContainText('Spela!');
   await expect(page.locator('#example i')).toHaveCount(1);
 });
+
+for (const phone of [false, true]) {
+  test(`feedback tracks the player and controls stay fixed on ${phone ? 'phone' : 'desktop'}`, async ({ page }) => {
+    await page.setViewportSize(phone ? { width: 360, height: 740 } : { width: 1280, height: 800 });
+    await page.clock.install();
+    await page.goto('/');
+    const click = (id: string) => page.locator(id).first().click();
+    await click('#welcome [lang="en-GB"]');
+    await click('#choices button');
+    await click('#choices button');
+    await click('#ready');
+    const pad = page.locator('#directions');
+    const before = await pad.boundingBox();
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('ArrowRight');
+      await page.clock.runFor(540);
+    }
+    const feedback = page.locator('#player-feedback');
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('Try again');
+    expect(await pad.boundingBox()).toEqual(before);
+    await click('#home');
+    await click('#choices button:nth-child(2)');
+    await click('#choices button');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await click('#change-round [value=cancel]');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await click('#choices button');
+    await click('#change-round [value=change]');
+    await click('#ready');
+    await click('#pause');
+    await expect(page.locator('#save-status')).toContainText('saved');
+    // Resume exactly at a collision, outside the protected spawn tiles.
+    await page.evaluate(() => {
+      const key = 'cybertron-learning-quest.alphabet-hunt';
+      const save = JSON.parse(localStorage.getItem(key)!);
+      save.round.player = save.motion.enemies[0].from;
+      save.motion.grace = 0;
+      localStorage.setItem(key, JSON.stringify(save));
+    });
+    await page.reload();
+    await click('#welcome [lang="en-GB"]');
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+    await click('#continue');
+    const start = await pad.boundingBox();
+    await page.clock.runFor(100);
+    await expect(feedback).toContainText('Bump');
+    await expect(feedback).toBeVisible();
+    expect(await pad.boundingBox()).toEqual(start);
+    await page.clock.runFor(1500);
+    await expect(feedback).toBeHidden();
+    expect(await pad.boundingBox()).toEqual(start);
+  });
+}

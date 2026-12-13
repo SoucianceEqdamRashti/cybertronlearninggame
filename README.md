@@ -4,7 +4,7 @@
 
 1. Tap the Swedish or British flag.
 2. Pick **Easy / Lätt**, **Normal**, **Difficult / Svår** or **Very Difficult / Mycket svår**. More stars mean faster movement, faster patrols and fewer shortcuts. One star has no enemies.
-3. Tap a portrait to start Alphabet Hunt in Neon Market. The robot shows the mission and speaks in your language. Tap **Ready / Klar** to move. Use the arrows or swipe to find **B**, then go to the green gate. The speaker above the maze repeats the clue. Each collected letter lights a slot. Listening exercises leave the remaining slots blank.
+3. Tap a portrait to start Alphabet Hunt in Neon Market. The robot shows the mission and speaks in your language. Tap **Ready / Spela!** to move. Use the arrows or swipe to find **B**, then go to the green gate. The speaker beside the robot repeats the briefing. During play, use the speaker above the maze. Count the cubes and find the matching number. A short message follows your character after a mistake or collision. Changing levels mid-round opens an in-game choice to go back or restart. Each collected letter lights a slot. Listening exercises leave the remaining slots blank.
 
 Easy stays enemy-free. Normal robots move 50% faster than before. Difficult robots match your speed. Very Difficult robots move at half your speed, but you have just 80 ms per tile to steer through the full maze compared with about 107 ms on Difficult. Earlier saves using separate play style and speed controls retain their original presentation and timing. Choose a star rating to use the new missions.
 
