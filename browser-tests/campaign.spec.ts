@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createRound, directions, exitTile, move, roundAnswer, type Direction, type Tile } from '../src/maze';
 import type { Exercise } from '../src/alphabet-hunt';
 
-const stepDelay = 150;
+const stepDelay = 180;
 
 async function open(page: Page) {
   await page.clock.install();
@@ -295,43 +295,30 @@ test('moves touch controls beside the maze in a landscape phone viewport', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(740);
 });
 
-test('gives the expanded maze room on desktop and makes the objective prominent', async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 900 });
+test('fits the board and objective on desktop throughout a district', async ({ page }) => {
   await open(page);
   await page.locator('#language').selectOption('sv-SE');
-  await page.locator('#start-level').click();
-  for (const [width, minimumBoardWidth] of [[1100, 810], [1440, 1060], [1920, 1490]]) {
-    await page.setViewportSize({ width, height: 900 });
-    const board = (await page.locator('.board').boundingBox())!;
-    const menu = (await page.locator('#game-menu').boundingBox())!;
-    const controls = (await page.locator('#directions').boundingBox())!;
-    expect(board.width).toBeGreaterThanOrEqual(minimumBoardWidth);
-    expect(board.height).toBeGreaterThan(minimumBoardWidth * 0.72);
-    expect(menu.x + menu.width).toBeLessThan(board.x);
-    expect(controls.x + controls.width).toBeLessThan(board.x);
-    expect(controls.y + controls.height).toBeLessThanOrEqual(900);
+  await choose(page, /Taluppdrag/);
+  for (const [width, height] of [[1100, 900], [1366, 768], [1920, 900], [1024, 600]]) {
+    await page.setViewportSize({ width, height });
+    const canvas = (await page.locator('#maze canvas').boundingBox())!;
+    expect(canvas.y + canvas.height).toBeLessThanOrEqual(height);
+    expect(canvas.width / canvas.height).toBeCloseTo(19 / 14, 2);
+    expect(canvas.width).toBeGreaterThan(400);
+    await expect(page.locator('#directions')).toBeInViewport();
+    await expect(page.locator('#objective')).toBeInViewport();
   }
-  const objective = page.locator('#objective');
-  await expect(objective).toHaveCSS('font-weight', '850');
-  expect(await objective.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(48);
+  await expect(page.locator('#objective')).toHaveCSS('font-weight', '800');
 });
 
-test('follows keyboard play into the southern extension and keeps the finish button visible', async ({ page }) => {
+test('keeps the southern exit visible during play', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
   await open(page);
   await choose(page, /Number Mission/);
   const start = createRound(0, buildExercise(['1'], () => ['1', '2', '3']));
-  const target = start.cubes.find(cube => cube.letter === '1')!.tile;
-  const openGate = await walk(page, start, target);
-  const nearExit = await walk(page, openGate, { x: exitTile.x - 1, y: exitTile.y });
-  await page.clock.runFor(stepDelay * 2);
-  const viewport = page.locator('.board-viewport');
-  await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
-  await expect(page.locator('#objective')).toBeInViewport();
-  await walk(page, nearExit, exitTile);
-  await expect(page.getByRole('button', { name: 'Play again' })).toBeFocused();
-  await page.clock.runFor(stepDelay * 2);
-  await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
+  const openGate = await walk(page, start, start.cubes.find(cube => cube.letter === '1')!.tile);
+  await walk(page, openGate, exitTile);
+  await expect(page.locator('#again')).toBeInViewport();
 });
 
 test('starts with three new performers available and restores the chosen performer', async ({ page }) => {

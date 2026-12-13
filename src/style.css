@@ -85,8 +85,8 @@ h1 {
 }
 
 #objective {
-  font-size: clamp(2.5rem, 4.4vw, 4rem);
-  font-weight: 850;
+  font-size: clamp(1.45rem, 2.45vw, 2.4rem);
+  font-weight: 800;
   line-height: 1.08;
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -199,20 +199,27 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
     align-items: start;
     padding-top: 20px;
   }
-  .heading { grid-area: heading; margin-bottom: 4px; }
-  .heading h1 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
+  .heading { grid-area: heading; display: flex; align-items: center; gap: 18px; margin: 0; }
+  .heading p { margin: 0; }
+  .heading h1 { font-size: clamp(1.4rem, 2vw, 2rem); }
   .heading br { display: none; }
   .control-panel { grid-area: controls; display: flex; flex-direction: column; gap: 12px; }
   .board-panel {
     grid-area: board;
-    width: min(100%, 1515px);
-    display: flex;
-    flex-direction: column;
-    max-height: max(420px, calc(100svh - 112px));
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    height: calc(100dvh - 84px);
+    min-width: 0;
   }
-  .mission { flex: none; }
-  .board-viewport { min-height: 0; overflow-y: auto; scrollbar-color: #7656d9 #211a37; }
-  .board { margin-bottom: 0; }
+  .mission { padding: 8px 12px; }
+  .mission > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+  .mission h2 { font-size: .9rem; }
+  .lesson-visual img { width: 44px; height: 44px; }
+  .board-viewport { container-type: size; display: grid; justify-items: center; align-items: start; }
+  .board { width: min(100cqw, calc((100cqh - 4px) * 19 / 14 + 4px)); margin: 0; }
+  .control-panel { max-height: calc(100dvh - 84px); overflow-y: auto; scrollbar-width: thin; }
+  .control-panel > * { flex: none; }
   footer { order: -1; align-items: start; flex-direction: column; }
   .mode-cards { grid-template-columns: 1fr; }
   .mode-cards label { grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding-right: 28px; }
@@ -241,4 +248,11 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   .heading, .game-settings { grid-column: 1 / -1; }
   .board { margin: 0; }
   footer { flex-direction: column; justify-content: center; }
+}
+
+.directions button { touch-action: none; user-select: none; }
+@media (max-width: 959px) {
+  h1 { font-size: 1.65rem; }
+  .heading br { display: none; }
+  .mission { padding: 8px; gap: 6px; }
 }
