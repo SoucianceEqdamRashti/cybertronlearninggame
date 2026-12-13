@@ -127,3 +127,10 @@ it.each([['normal', 120, 0.6], ['fast', 40, 0.5], ['veryFast', 80, 0.5]] as cons
     expect(new Motion(round, saved).robots).toEqual(motion.robots);
     expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeCloseTo(fraction, 5);
   });
+
+it('keeps the last slow-speed step when 100 ms spans uneven frames', () => {
+  const { motion, advance } = game(true);
+  motion.tap('down');
+  for (const ms of [2, 16, 16, 16, 16, 16, 16, 2]) advance(ms * 0.3);
+  expect(motion.checkpoint().elapsed).toBe(30);
+});

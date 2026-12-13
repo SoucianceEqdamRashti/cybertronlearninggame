@@ -192,7 +192,9 @@ export class Motion {
   advance(ms: number, current: () => Round, arrive: (direction: Direction) => void, bump: () => void) {
     if (this.paused) return;
     this.remainder += ms;
-    while (this.remainder >= stepMs) {
+    // Scaled frame times can sum to just below a whole step (4.999999999999998 ms).
+    const roundingToleranceMs = 1e-9;
+    while (this.remainder + roundingToleranceMs >= stepMs) {
       this.remainder -= stepMs;
       const before = current();
       if (before.status === 'complete') break;
