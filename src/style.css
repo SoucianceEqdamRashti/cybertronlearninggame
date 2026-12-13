@@ -458,4 +458,54 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 :root[data-reduce-motion=false] #projection canvas { animation: materialize .6s ease-out; }
 :root[data-reduce-motion=false] #victory canvas { animation: cheer .64s 2; }
 :root[data-reduce-motion=false] .pulse { animation: charge .32s ease-out; }
-.gate { color: #83efac; }
+.gate { position: relative; visibility: hidden; }
+.gate::after {
+  content: "🚪↘";
+  position: absolute;
+  visibility: visible;
+  color: #83efac;
+  white-space: nowrap;
+  font-size: 1rem;
+}
+
+.commander { display: flex; align-items: center; gap: 16px; }
+#brief-replay { width: 62px; height: 62px; padding: 0; border: 2px solid #9af9ff; border-radius: 50%; font-size: 2rem; background: #27316a; }
+#example:has(.energy) { gap: 6px; }
+#example strong:first-child { flex-basis: 100%; text-align: center; }
+#example strong:last-child { color: #ffda63; font-size: 1.4rem; }
+#briefing:not([hidden]) { gap: clamp(4px, 1.5vmin, 16px); }
+#change-round { max-width: 95vw; border: 2px solid #88ebff; border-radius: 20px; background: #211a37; color: white; text-align: center; }
+#change-round::backdrop { background: #090d28dc; }
+#change-round h2 { margin: 0 0 18px; font-size: 1.3rem; }
+#change-round button { margin: 4px; min-height: 56px; border-radius: 14px; }
+#change-round button[value=change] { background: #64f3da; color: #0e2741; }
+#player-feedback {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 24px));
+  border-radius: 12px;
+  padding: 5px 8px;
+  background: #ffda63;
+  color: #14142e;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px #241b55;
+}
+#player-feedback.below { transform: translate(-50%, 24px); }
+#status.spoken-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.directions { margin-left: auto; }
+@media (min-width: 960px), (orientation: landscape) and (max-height: 540px) and (min-width: 540px) {
+  .directions { order: -1; margin-left: 0; }
+  footer { justify-content: flex-start; }
+}
+@media (max-width: 959px) {
+  .guided .mission { min-height: 68px; }
+  .guided .directions { align-self: flex-start; }
+  .guided footer { align-items: flex-start; }
+}
+@media (max-width: 350px) {
+  #brief-replay { width: 50px; height: 50px; }
+  #example .energy i { min-width: 17px; height: 17px; }
+  #example strong:first-child { font-size: .85rem; }
+}

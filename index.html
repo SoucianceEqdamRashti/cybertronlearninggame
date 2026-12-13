@@ -25,6 +25,13 @@
         <div id="choices"></div>
       </div>
     </section>
+    <dialog id="change-round" aria-labelledby="change-question">
+      <form method="dialog">
+        <h2 id="change-question"></h2>
+        <button value="cancel" autofocus></button>
+        <button value="change"></button>
+      </form>
+    </dialog>
     <main hidden>
       <header class="heading">
         <p id="district">Neon Market</p>
@@ -125,8 +132,12 @@
         <div class="board-viewport">
           <div class="board">
             <div id="maze" role="img" aria-label="Maze with your character and energy cubes"></div>
+            <div id="player-feedback" aria-hidden="true" hidden></div>
             <section id="briefing" hidden>
-              <div id="projection"></div>
+              <div class="commander">
+                <div id="projection"></div>
+                <button id="brief-replay"></button>
+              </div>
               <div id="example"></div>
               <button id="ready"></button>
             </section>

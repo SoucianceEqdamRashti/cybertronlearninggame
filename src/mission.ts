@@ -5,6 +5,8 @@ import type { Language } from './locale';
 export const briefing = document.querySelector<HTMLElement>('#briefing')!;
 export const ready = document.querySelector<HTMLButtonElement>('#ready')!;
 export const replay = document.querySelector<HTMLButtonElement>('#replay')!;
+const briefReplay = document.querySelector<HTMLButtonElement>('#brief-replay')!;
+briefReplay.onclick = () => replay.click();
 const indicator = document.querySelector<HTMLElement>('#indicator')!;
 const example = document.querySelector<HTMLElement>('#example')!;
 const victory = document.querySelector<HTMLElement>('#victory')!;
@@ -14,9 +16,11 @@ victory.append(portrait('repair', 'turbo'));
 export function showMission(round: Round, language: Language, muted: boolean, pickup: boolean) {
   const lesson = round.exercise.lesson!;
   const sv = language === 'sv-SE';
-  ready.textContent = sv ? 'Klar ▶' : 'Ready ▶';
-  replay.setAttribute('aria-label', muted ? (sv ? 'Slå på tal' : 'Turn on speech') : (sv ? 'Lyssna igen' : 'Replay clue'));
-  replay.textContent = muted ? '🔇' : '🔊';
+  ready.textContent = sv ? 'Spela!' : 'Ready ▶';
+  for (const button of [replay, briefReplay]) {
+    button.setAttribute('aria-label', muted ? (sv ? 'Slå på tal' : 'Turn on speech') : (sv ? 'Lyssna igen' : 'Replay clue'));
+    button.textContent = muted ? '🔇' : '🔊';
+  }
   replay.hidden = false;
   indicator.hidden = false;
   victory.hidden = round.status !== 'complete';
@@ -51,10 +55,18 @@ export function showMission(round: Round, language: Language, muted: boolean, pi
     slots.append(slot);
   });
   indicator.append(cue, slots);
-  example.replaceChildren(cue.cloneNode(true), slots.cloneNode(true));
+  if (lesson.count !== undefined) {
+    const hint = document.createElement('strong');
+    hint.textContent = sv ? 'Räkna kuberna. Hitta talet!' : 'Count the cubes. Find the number!';
+    const question = document.createElement('strong');
+    question.textContent = '→ ?';
+    example.replaceChildren(hint, cue.cloneNode(true), question);
+  } else {
+    example.replaceChildren(cue.cloneNode(true), slots.cloneNode(true));
+  }
   if (exitIsOpen(round)) {
-    cue.className = 'cue gate';
-    cue.textContent = '🚪↘';
+    // Keep the original cue's footprint so reaching the gate cannot reflow the controls.
+    cue.classList.add('gate');
   }
   if (pickup) slots.children[round.stage - 1]?.classList.add('pulse');
 }

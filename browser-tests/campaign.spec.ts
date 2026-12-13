@@ -362,6 +362,7 @@ for (const touch of [false, true]) {
       await select('#choices button');
       await select('#choices button');
       await select('#ready');
+      const controls = await page.locator('#directions').boundingBox();
       let round = createRound(0, buildExercise(['B'], () => ['B', 'C', 'D', 'E']), 'relaxed', 'neon', 'slow');
       for (const tile of [round.cubes.find(cube => cube.letter === 'B')!.tile, exitTile]) {
         for (const direction of routeTo(round, tile)) {
@@ -374,6 +375,7 @@ for (const touch of [false, true]) {
           await expect(page.locator('#objective')).toContainText(touch ? 'porten' : 'gate');
           await expect(page.locator('#briefing')).toBeHidden();
           await expect(page.locator('#indicator .lit')).toHaveText('B');
+          expect(await page.locator('#directions').boundingBox()).toEqual(controls);
           await select('#replay');
           await expect(page.locator('#prompt-audio')).toHaveAttribute('src', touch ? /sv-se-gate/ : /en-gb-gate/);
         }

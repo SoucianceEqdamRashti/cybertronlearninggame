@@ -34,7 +34,8 @@ export function instruction(language: Language, cue: 'difficulty' | 'character' 
 
 export type Choice = { speed: Speed; avatar: Avatar };
 export function onboarding(state: CampaignCheckpoint, returning: boolean,
-  start: (language: Language, choice?: Choice) => void, narrate: (source?: string) => void, speechEnabled: () => boolean) {
+  start: (language: Language, choice?: Choice) => void, narrate: (source?: string) => void, speechEnabled: () => boolean,
+  confirmChoice: (language: Language, play: () => void) => void) {
   const panel = document.querySelector<HTMLElement>('#welcome')!;
   const game = document.querySelector('main')!;
   const title = document.querySelector<HTMLElement>('#question')!;
@@ -105,7 +106,7 @@ export function onboarding(state: CampaignCheckpoint, returning: boolean,
       for (const avatar of avatars) {
         if (!avatarAvailable(avatar, state.cleared)) continue;
         const label = avatar === 'repair' ? 'Robot' : locales[language].campaign.heroes[avatar];
-        card(label, () => play({ speed, avatar })).prepend(portrait(avatar, avatar === 'repair' ? state.form : 'standard'));
+        card(label, () => confirmChoice(language, () => play({ speed, avatar }))).prepend(portrait(avatar, avatar === 'repair' ? state.form : 'standard'));
       }
     }
     title.focus();
