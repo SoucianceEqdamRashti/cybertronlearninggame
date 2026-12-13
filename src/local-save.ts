@@ -1,10 +1,12 @@
+import { validMotion, type MotionSave } from './movement';
 import { AlphabetHuntPractice, isLetterIn, type PracticeCheckpoint } from './alphabet-hunt';
 import { Campaign, parseCampaign, type CampaignCheckpoint } from './campaign';
 import { locales, type Language } from './locale';
-import { createRound, patrolStepMs, restoreRound, type PlayStyle, type RoundCheckpoint } from './maze';
+import { createRound, restoreRound, type PlayStyle, type RoundCheckpoint } from './maze';
 
 const saveKey = 'cybertron-learning-quest.alphabet-hunt';
-const version = 4;
+const version = 5;
+const legacyPatrolStepMs = 650;
 
 export type AudioLevels = Readonly<{ speech: number; effects: number }>;
 export const defaultAudioLevels: AudioLevels = { speech: 100, effects: 100 };
@@ -17,7 +19,7 @@ type SaveCheckpoint = Readonly<{
   roundNumber: number;
   practice: PracticeCheckpoint;
   round: RoundCheckpoint;
-  patrolRemainingMs: number;
+  motion?: MotionSave;
 }>;
 
 type RestoredGame = Omit<SaveCheckpoint, 'practice' | 'round' | 'campaign'> & {
@@ -90,18 +92,18 @@ export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported
     return 'invalid';
   }
   if (!isRecord(value)) return 'invalid';
-  if (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== version) {
+  if (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== version) {
     return isCount(value.version) ? 'unsupported' : 'invalid';
   }
 
-  const { playStyle, roundNumber, patrolRemainingMs } = value;
+  const { playStyle, roundNumber, patrolRemainingMs = 0 } = value;
   if (playStyle !== 'relaxed' && playStyle !== 'arcade') return 'invalid';
   if (!isCount(roundNumber) || typeof patrolRemainingMs !== 'number' || !Number.isFinite(patrolRemainingMs)
-    || patrolRemainingMs < 0 || patrolRemainingMs > patrolStepMs) return 'invalid';
+    || patrolRemainingMs < 0 || patrolRemainingMs > legacyPatrolStepMs) return 'invalid';
   const practiceCheckpoint = parsePractice(value.practice);
   const roundCheckpoint = parseRound(value.round);
   const audio = value.version === 1 ? defaultAudioLevels : parseAudio(value.audio);
-  if (!practiceCheckpoint || !roundCheckpoint || !audio || (value.version === version && roundCheckpoint.hunters === undefined)) return 'invalid';
+  if (!practiceCheckpoint || !roundCheckpoint || !audio || (value.version >= 4 && roundCheckpoint.hunters === undefined)) return 'invalid';
   const tutorialComplete = value.version >= 3 ? value.tutorialComplete : practiceCheckpoint.completedRounds > 0;
   if (typeof tutorialComplete !== 'boolean') return 'invalid';
 
@@ -120,7 +122,9 @@ export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported
   const startingRound = createRound(roundNumber, exercise, playStyle, campaign.state.world);
   const round = restoreRound(startingRound, roundCheckpoint);
   if (!round) return 'invalid';
-  return { playStyle, audio, tutorialComplete, campaign, roundNumber, patrolRemainingMs, practice, startingRound, round };
+  const motion = value.version === version ? value.motion as MotionSave : undefined;
+  if (value.version === version && (!motion || !validMotion(round, motion))) return 'invalid';
+  return { playStyle, audio, tutorialComplete, campaign, roundNumber, motion, practice, startingRound, round };
 }
 
 export function openLocalSave() {

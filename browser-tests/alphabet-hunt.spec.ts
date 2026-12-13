@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-const relaxedStepMs = 150;
+const relaxedStepMs = 180;
 const arcadeStepMs = 80;
 
 async function openTimedGame(page: Page) {
@@ -114,9 +114,9 @@ test('completes a phone round with paced swipes and ignores short, canceled, and
     await dispatchSwipe(55, 0);
     await dispatchSwipe(55, 0);
     const status = page.locator('#status');
-    await page.clock.runFor(relaxedStepMs - 1);
+    await page.clock.runFor(230);
     await expect(status).not.toContainText('Try another cube');
-    await page.clock.runFor(1);
+    await page.clock.runFor(95);
     await expect(status).toHaveText('Try another cube. Look for B!');
     await page.clock.runFor(relaxedStepMs);
     for (let step = 0; step < 4; step += 1) await swipe(55, 0);
@@ -259,7 +259,7 @@ test('keeps written feedback when the effect fails and retries it on a later mis
   await expect(sound).toHaveJSProperty('ended', true);
 });
 
-test('replays the second miss, highlights the fourth, and restarts the same round on the fifth', async ({ page }) => {
+test('replays the second miss, highlights the fourth, and encourages further practice on the fifth', async ({ page }) => {
   await openTimedGame(page);
   const clip = page.locator('#prompt-audio');
   const objective = page.locator('#objective');
@@ -280,37 +280,31 @@ test('replays the second miss, highlights the fourth, and restarts the same roun
   await missAgain();
   await expect(objective).not.toHaveClass('clue-highlight');
   await missAgain();
-  await expect(status).toHaveText('Check the highlighted clue. Look for B!');
+  await expect(status).toHaveText('Keep going! Check the highlighted clue and try again.');
   await expect(objective).toHaveClass('clue-highlight');
 
   await missAgain();
-  await expect(status).toHaveText('Back at the start. Give the same letter another try!');
-  await expect(objective).not.toHaveClass('clue-highlight');
+  await expect(status).toContainText('Keep going!');
+  await expect(objective).toHaveClass('clue-highlight');
   await expect(objective).toHaveText('Find the energy cube marked B.');
-  await expect(clip).toHaveJSProperty('paused', true);
-  await expect(clip).toHaveAttribute('src', /en-gb-b(?:-[^/]+)?\.wav$/);
-
-  await reachFirstWrongCube(page);
-  await expect(status).toHaveText('Try another cube. Look for B!');
-  await expect(clip).toHaveJSProperty('paused', true);
   for (let step = 0; step < 4; step += 1) await keyStep(page, 'ArrowRight');
   await keyStep(page, 'ArrowUp');
   await keyStep(page, 'ArrowUp');
   await expect(page.getByText('Market powered!')).toBeVisible();
 });
 
-test('switches language immediately after an automatic restart without asking for confirmation', async ({ page }) => {
+test('still confirms switching languages after five Relaxed misses', async ({ page }) => {
   await openTimedGame(page);
+  await page.locator('#language').selectOption('sv-SE');
+  await page.locator('#language').blur();
   await reachFirstWrongCube(page);
-  for (let miss = 0; miss < 4; miss += 1) {
+  for (let miss = 0; miss < 4; miss++) {
     await keyStep(page, 'ArrowLeft');
     await keyStep(page, 'ArrowRight');
   }
-  await expect(page.locator('#status')).toContainText('Back at the start.');
-
-  // Playwright automatically dismisses dialogs without a dialog handler.
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('sv-SE');
-  await expect(page.locator('#objective')).toHaveText('Hitta energikuben med bokstaven B.');
+  await expect(page.locator('#status')).toHaveText('Fortsätt så! Titta på ledtråden och försök igen.');
+  await page.locator('#language').selectOption('en-GB');
+  await expect(page.locator('#language')).toHaveValue('sv-SE');
 });
 
 async function reachFirstWrongCube(page: Page, interval = relaxedStepMs) {
@@ -319,58 +313,22 @@ async function reachFirstWrongCube(page: Page, interval = relaxedStepMs) {
   for (let step = 0; step < 6; step += 1) await keyStep(page, 'ArrowRight', interval);
 }
 
-test('defaults to Relaxed and preserves four misses when an Arcade patrol bumps the player', async ({ page }) => {
+test('defaults to Relaxed and turns automatically at a buffered Arcade intersection', async ({ page }) => {
   await openTimedGame(page);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
-  const style = page.getByRole('combobox', { name: 'Play style' });
-  const status = page.locator('#status');
-  const objective = page.locator('#objective');
-
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  const style = page.locator('#play-style');
   await expect(style).toHaveValue('relaxed');
-  await expect(page.locator('#maze')).toHaveAccessibleName('Maze with your character and energy cubes');
   await style.selectOption('arcade');
   await style.blur();
   await expect(page.locator('#maze')).toHaveAccessibleName(/patrol robot/);
-  await reachFirstWrongCube(page, arcadeStepMs);
-  for (let miss = 0; miss < 3; miss += 1) {
-    await keyStep(page, 'ArrowLeft', arcadeStepMs);
-    await keyStep(page, 'ArrowRight', arcadeStepMs);
-  }
-  await expect(objective).toHaveClass('clue-highlight');
-  page.once('dialog', dialog => dialog.dismiss());
-  await style.selectOption('relaxed');
-  await expect(style).toHaveValue('arcade');
-  await style.blur();
-  await page.clock.runFor(180);
-  await expect(status).toContainText('bumped you back to the start');
-  await expect(objective).toHaveClass('clue-highlight');
-
-  await reachFirstWrongCube(page, arcadeStepMs);
-  await expect(status).toContainText('Back at the start.');
-  await expect(objective).not.toHaveClass('clue-highlight');
-  await expect(objective).toHaveText('Find the energy cube marked B.');
-
-  // Reach the target via the upper-right passage while the patrol is farther east.
-  for (let step = 0; step < 4; step += 1) await keyStep(page, 'ArrowRight', arcadeStepMs);
-  await keyStep(page, 'ArrowDown', arcadeStepMs);
-  await keyStep(page, 'ArrowDown', arcadeStepMs);
-  await keyStep(page, 'ArrowRight', arcadeStepMs);
-  await keyStep(page, 'ArrowRight', arcadeStepMs);
-  await keyStep(page, 'ArrowUp', arcadeStepMs);
-  await keyStep(page, 'ArrowUp', arcadeStepMs);
-  for (let step = 0; step < 4; step += 1) await keyStep(page, 'ArrowRight', arcadeStepMs);
-  await expect(page.getByText('Market powered!')).toBeVisible();
-
-  await style.selectOption('relaxed');
-  await style.blur();
-  await page.clock.fastForward('05:00');
-  await expect(status).toContainText('direction buttons');
-  await keyStep(page, 'ArrowDown');
-  await keyStep(page, 'ArrowDown');
-  for (let step = 0; step < 10; step += 1) await keyStep(page, 'ArrowRight');
-  await keyStep(page, 'ArrowUp');
-  await keyStep(page, 'ArrowUp');
-  await expect(page.getByText('Market powered!')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(120);
+  await page.keyboard.press('ArrowDown');
+  await page.clock.runFor(380);
+  await page.locator('#pause').dispatchEvent('click');
+  await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cybertron-learning-quest.alphabet-hunt')!).round.player))
+    .toEqual({ x: 5, y: 3 });
 });
 
 test('keeps missed letters through a restart and reviews them only in the original language', async ({ page }) => {
@@ -383,8 +341,9 @@ test('keeps missed letters through a restart and reviews them only in the origin
     await keyStep(page, 'ArrowLeft');
     await keyStep(page, 'ArrowRight');
   }
-  await expect(page.locator('#status')).toContainText('Back at the start.');
+  await expect(page.locator('#status')).toContainText('Keep going!');
 
+  page.once('dialog', dialog => dialog.accept());
   await language.selectOption('sv-SE');
   const nextSwedish = page.getByRole('button', { name: 'Ny omgång' });
   await nextSwedish.click();
@@ -446,30 +405,26 @@ test('plays Å, Ä and Ö in Swedish and loads the English exercise when switchi
   await expect(clip).toHaveJSProperty('paused', true);
 });
 
-for (const { style, interval } of [{ style: 'relaxed', interval: relaxedStepMs }, { style: 'arcade', interval: arcadeStepMs }]) {
-  test(`paces quick keyboard and direction-button inputs in ${style}`, async ({ page }) => {
+for (const input of ['keyboard', 'touch']) {
+  test(`continues on held ${input} input and stops after release in Relaxed`, async ({ page, browserName }) => {
+    test.skip(input === 'touch' && browserName !== 'chromium', 'Native touch needs CDP');
     await openTimedGame(page);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
-    const playStyle = page.getByRole('combobox', { name: 'Play style' });
-    await playStyle.selectOption(style);
-    await playStyle.blur();
-
-    await page.keyboard.press('ArrowDown');
-    await page.clock.runFor(interval);
-    await page.keyboard.press('ArrowDown');
-    await page.clock.runFor(interval);
-    for (let step = 0; step < 5; step += 1) {
-      await page.keyboard.press('ArrowRight');
-      if (step < 4) await page.clock.runFor(interval);
-    }
-
-    await page.keyboard.press('ArrowUp');
-    await page.getByRole('button', { name: 'Move right' }).dispatchEvent('click');
-    await page.clock.runFor(interval - 1);
-    const status = page.locator('#status');
-    await expect(status).not.toContainText('Try another cube');
-    await page.clock.runFor(1);
-    await expect(status).toHaveText('Try another cube. Look for B!');
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    const touch = input === 'touch' ? await page.context().newCDPSession(page) : undefined;
+    if (touch) {
+      const button = page.locator('[data-direction=right]');
+      await button.scrollIntoViewIfNeeded();
+      const bounds = (await button.boundingBox())!;
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{x: bounds.x + 24, y: bounds.y + 24}] });
+    } else await page.keyboard.down('ArrowRight');
+    await page.clock.runFor(380);
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.keyboard.up('ArrowRight');
+    await page.clock.runFor(500);
+    await page.locator('#pause').dispatchEvent('click');
+    await expect(page.getByText('Progress saved on this device.')).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cybertron-learning-quest.alphabet-hunt')!).round.player))
+      .toEqual({x: 4, y: 1});
   });
 }
 
@@ -498,7 +453,7 @@ test('reloads a paused round and restores its position, attempts, and missed let
   await expect(page.locator('#objective')).toHaveClass('clue-highlight');
   await keyStep(page, 'ArrowLeft');
   await keyStep(page, 'ArrowRight');
-  await expect(page.locator('#status')).toContainText('Back at the start.');
+  await expect(page.locator('#status')).toContainText('Keep going!');
   const newRound = page.getByRole('button', { name: 'New round' });
   await newRound.click();
   await expect(page.locator('#objective')).toHaveText('Find the energy cube marked C.');
@@ -528,10 +483,11 @@ test('restores Swedish Arcade settings and waits for Resume before moving the pa
   await expect.poll(() => clip.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThan(0);
 
   await page.getByRole('button', { name: 'Fortsätt' }).dispatchEvent('click');
-  await page.clock.runFor(659);
-  await expect(status).not.toContainText('knuffade');
-  await page.clock.runFor(1);
-  await expect(status).toContainText('knuffade dig tillbaka');
+  await page.clock.runFor(410);
+  await page.locator('#pause').dispatchEvent('click');
+  await expect(page.getByText('Dina framsteg har sparats på den här enheten.')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cybertron-learning-quest.alphabet-hunt')!).motion.grace))
+    .toBeLessThan(600);
 });
 
 test('stale tabs cannot overwrite a completed round and reloading does not award it again', async ({ page }) => {
@@ -574,8 +530,8 @@ test('can reload a checkpoint written when the Arcade patrol first starts', asyn
   await page.locator('#play-style').selectOption('arcade');
   await expect.poll(() => page.evaluate(() => {
     const raw = localStorage.getItem('cybertron-learning-quest.alphabet-hunt');
-    return raw && JSON.parse(raw).patrolRemainingMs;
-  })).toBe(650);
+    return raw && JSON.parse(raw).motion.enemies.length;
+  })).toBe(3);
 
   await page.reload();
   await expect(page.locator('#play-style')).toHaveValue('arcade');

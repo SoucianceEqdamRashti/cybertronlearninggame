@@ -58,7 +58,7 @@ describe('Campaign lessons', () => {
   it('keeps the first exit locked and restarts the entire word after five wrong pickups', () => {
     const exercise = selectLesson('sv-SE', 'words-intro', 0);
     expect(exercise.lesson?.steps.map(stage => stage.letter)).toEqual(['K', 'A', 'T', 'T']);
-    const start = createRound(0, exercise);
+    const start = createRound(0, exercise, 'arcade');
     expect(pickup(start, exitTile).status).toBe('playing');
     const answer = start.cubes.find(cube => cube.letter === 'K')!;
     let round = pickup(start, answer.tile);

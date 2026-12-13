@@ -6,11 +6,11 @@ import { renderCampaignMenu, type LevelSelection } from './campaign-menu';
 import { defaultAudioLevels, openLocalSave, type AudioLevels } from './local-save';
 import { locales, type Language } from './locale';
 import {
-  advancePatrol, createRound, directions, exitIsOpen, exitTile, maze, move, patrolStepMs, patrolTile, roundAnswer, wrongPickupThresholds,
-  type Direction, type PlayStyle, type Tile,
+  createRound, directions, exitIsOpen, exitTile, maze, move, roundAnswer, wrongPickupThresholds,
+  type Direction, type PlayStyle,
 } from './maze';
 import { worlds } from './worlds';
-import { createMovementPacer, stepIntervalMs } from './movement';
+import { Motion } from './movement';
 import { connectOffline, type OfflineState } from './offline';
 import { drawBackdrop, drawHero } from './sprite-art';
 import { bindSwipeControls } from './swipe-controls';
@@ -25,7 +25,7 @@ const width = maze[0].length * tileSize;
 const height = maze.length * tileSize;
 const status = document.querySelector('#status')!;
 const objective = document.querySelector('#objective')!;
-const boardViewport = document.querySelector<HTMLDivElement>('.board-viewport')!;
+
 const lessonVisual = document.querySelector<HTMLElement>('#lesson-visual')!;
 const wordSlots = document.querySelector<HTMLElement>('#word-slots')!;
 const revealClue = document.querySelector<HTMLButtonElement>('#reveal-clue')!;
@@ -80,9 +80,8 @@ let round = savedGame?.round ?? startingRound;
 let paused = savedGame !== undefined && round.status !== 'complete';
 let savedOnPause = false;
 let audioRequest = 0;
-let patrolTimer: number | undefined;
-let patrolRemainingMs = savedGame?.patrolRemainingMs ?? patrolStepMs;
-let patrolDeadline = 0;
+let movement = new Motion(round, savedGame?.motion);
+let lastFrame = performance.now();
 
 function createActiveRound() {
   const exercise = campaign.exercise(practice.language, practice.exercise, locales[practice.language].objective(practice.exercise.letter));
@@ -110,6 +109,10 @@ function showStatus() {
       status.textContent = copy.bumped;
       break;
     case 'retry':
+      if (highlight && playStyle === 'relaxed') {
+        status.textContent = copy.keepTrying;
+        break;
+      }
       status.textContent = round.exercise.lesson && !campaign.usesAlphabet
         ? highlight ? copy.campaign.clueHint : copy.campaign.retry
         : highlight ? copy.clueHint(roundAnswer(round)) : copy.retry(roundAnswer(round));
@@ -156,7 +159,7 @@ function saveProgress(confirmPause = false) {
   return localSave.write({
     playStyle, audio: audioLevels, campaign: campaign.state, tutorialComplete, roundNumber, practice: practice.checkpoint(),
     round: { player, patrolStep, hunters, wrongPickups, status, stage },
-    patrolRemainingMs: remainingPatrolTime(),
+    motion: movement.checkpoint(),
   }).then(() => {
     if (confirmPause && paused && round === currentRound) savedOnPause = localSave.state === 'ready';
     showSaveStatus();
@@ -331,9 +334,6 @@ class MazeScene extends Phaser.Scene {
   private cubes: Phaser.GameObjects.Text[] = [];
   private facing: Direction = 'right';
   private phase = -1;
-  private lastViewedPosition?: Tile;
-  private readonly spriteDestinations = new WeakMap<Phaser.GameObjects.Graphics, Tile>();
-
   create() {
     this.walls = this.add.graphics();
     this.backdrop = this.add.graphics();
@@ -356,6 +356,7 @@ class MazeScene extends Phaser.Scene {
   }
 
   drawWorld() {
+    this.phase = -1;
     const walls = this.walls;
     const world = worlds[round.world];
     walls.clear();
@@ -401,55 +402,24 @@ class MazeScene extends Phaser.Scene {
   }
 
   update(time: number) {
-    this.followPlayer();
+    simulate();
+    this.positionRobots();
     const phase = campaign.state.reducedMotion || paused ? 0 : Math.floor(time / 190) % 4;
-    if (phase === this.phase) return;
+    const facing = movement.facing ?? this.facing;
+    if (phase === this.phase && facing === this.facing) return;
+    this.facing = facing;
     this.phase = phase;
     drawHero(this.robot, campaign.state.avatar, campaign.state.form, this.facing, phase);
     drawBackdrop(this.backdrop, round.world, phase);
   }
 
-  private followPlayer() {
-    if (round.status === 'complete') return;
-    const { x, y } = this.robot;
-    if (this.lastViewedPosition?.x === x && this.lastViewedPosition.y === y) return;
-    this.lastViewedPosition = { x, y };
-    if (boardViewport.scrollHeight <= boardViewport.clientHeight) return;
-    const canvas = this.game.canvas.getBoundingClientRect();
-    const viewport = boardViewport.getBoundingClientRect();
-    const scale = canvas.height / height;
-    const position = canvas.top + y * scale;
-    const margin = Math.min(tileSize * scale, viewport.height / 4);
-    if (position < viewport.top + margin) boardViewport.scrollTop += position - viewport.top - margin;
-    else if (position > viewport.bottom - margin) boardViewport.scrollTop += position - viewport.bottom + margin;
-  }
-
-  private placeSprite(sprite: Phaser.GameObjects.Graphics, tile: Tile, duration: number, snap: boolean) {
-    const previous = this.spriteDestinations.get(sprite);
-    const distance = previous ? Math.abs(previous.x - tile.x) + Math.abs(previous.y - tile.y) : 0;
-    if (previous && distance === 0 && !snap) return;
-    this.spriteDestinations.set(sprite, tile);
-    this.tweens.killTweensOf(sprite);
-    const x = tile.x * tileSize + tileSize / 2;
-    const y = tile.y * tileSize + tileSize / 2;
-    if (!snap && distance === 1 && duration > 0) {
-      this.tweens.add({ targets: sprite, x, y, duration, ease: 'Linear' });
-    } else sprite.setPosition(x, y);
-  }
-
-  positionRobots(direction?: Direction, animatePatrol = false) {
-    if (direction) this.facing = direction;
-    drawHero(this.robot, campaign.state.avatar, campaign.state.form, this.facing, Math.max(0, this.phase));
-    const snap = campaign.state.reducedMotion || (!direction && !animatePatrol);
-    const heroDuration = direction && round.status !== 'complete' && round.status !== 'bumped' && round.status !== 'restarted'
-      ? stepIntervalMs[playStyle] : 0;
-    this.placeSprite(this.robot, round.player, heroDuration, snap);
-    const robots = [patrolTile(round), ...round.hunters];
+  positionRobots() {
+    const player = movement.player;
+    this.robot.setPosition(player.x * tileSize + 16, player.y * tileSize + 16);
     this.patrolRobots.forEach((sprite, index) => {
-      const tile = robots[index];
-      sprite.setVisible(tile !== undefined);
-      const snapEnemy = snap || round.status === 'restarted' || (Boolean(direction) && round.status === 'bumped');
-      if (tile) this.placeSprite(sprite, tile, animatePatrol ? 150 : 0, snapEnemy);
+      const tile = movement.robots[index];
+      sprite.setVisible(Boolean(tile));
+      if (tile) sprite.setPosition(tile.x * tileSize + 16, tile.y * tileSize + 16);
     });
   }
 
@@ -478,42 +448,18 @@ new Phaser.Game({
   scene,
 });
 
-function remainingPatrolTime(): number {
-  if (patrolTimer === undefined) return patrolRemainingMs;
-  return Math.min(patrolStepMs, Math.max(0, patrolDeadline - performance.now()));
-}
-
-function stopPatrolTimer() {
-  patrolRemainingMs = remainingPatrolTime();
-  window.clearInterval(patrolTimer);
-  patrolTimer = undefined;
-}
-
-function startPatrolTimer() {
-  if (playStyle !== 'arcade' || paused || round.status === 'complete') return;
-  patrolDeadline = performance.now() + patrolRemainingMs;
-  patrolTimer = window.setTimeout(() => {
-    patrolTimer = undefined;
-    patrolRemainingMs = patrolStepMs;
-    if (!document.hidden && scene.sys.isActive()) {
-      const next = advancePatrol(round);
-      const playerMoved = next.player !== round.player;
-      round = next;
-      scene.positionRobots(undefined, !playerMoved);
-      if (playerMoved) {
-        clearMovementInput();
-        showStatus();
-        if (campaign.state.districtPlay) playEffect(bumpSound);
-      }
-    }
-    startPatrolTimer();
-  }, patrolRemainingMs);
-}
-
-function restartPatrolTimer() {
-  stopPatrolTimer();
-  patrolRemainingMs = patrolStepMs;
-  startPatrolTimer();
+function simulate() {
+  const now = performance.now();
+  const elapsed = Math.max(0, now - lastFrame);
+  lastFrame = now;
+  if (paused || document.hidden || !scene.sys.isActive() || round.status === 'complete') return;
+  movement.advance(Math.min(100, elapsed), () => round, step, () => {
+    round = { ...round, player: startingRound.player, status: 'bumped' };
+    clearMovementInput();
+    showStatus();
+    saveProgress();
+    playEffect(bumpSound);
+  });
 }
 
 function step(direction: Direction): boolean {
@@ -534,7 +480,7 @@ function step(direction: Direction): boolean {
     || ((round.status === 'retry' || stageChanged) && playerAtStart())) {
     clearMovementInput();
   }
-  scene.positionRobots(direction);
+
   if (stageChanged || next.status === 'complete') scene.sparkle();
   showStatus();
 
@@ -543,7 +489,7 @@ function step(direction: Direction): boolean {
     else campaign.recordMiss(practice.language, round.exercise);
     if (round.status === 'restarted') {
       stopAudio();
-      restartPatrolTimer();
+      movement = new Motion(round);
     }
     if (round.wrongPickups === wrongPickupThresholds.replay && audioLevels.speech > 0) {
       void playPrompt();
@@ -562,7 +508,7 @@ function step(direction: Direction): boolean {
       tutorialComplete = true;
       showTutorial();
     }
-    stopPatrolTimer();
+
     musicOutput.stop(false);
     campaign.complete(practice.language, round.exercise, campaign.usesAlphabet && practice.isCleanReview);
     if (campaign.usesAlphabet) practice.completeExercise();
@@ -576,8 +522,14 @@ function step(direction: Direction): boolean {
   return true;
 }
 
-const movement = createMovementPacer(() => playStyle, step);
-const cancelSwipe = bindSwipeControls(mazeElement, movement.request);
+function input(direction: Direction, hold: boolean) {
+  simulate();
+  if (paused || document.hidden || round.status === 'complete') return;
+  if (hold) movement.press(direction);
+  else movement.tap(direction);
+}
+
+const cancelSwipe = bindSwipeControls(mazeElement, direction => input(direction, false));
 
 function clearMovementInput() {
   movement.clear();
@@ -586,20 +538,46 @@ function clearMovementInput() {
 
 window.addEventListener('blur', clearMovementInput);
 document.addEventListener('visibilitychange', () => {
+  lastFrame = performance.now();
   if (document.hidden) clearMovementInput();
 });
 
-window.addEventListener('keydown', (event) => {
+function arrow(event: KeyboardEvent) {
+  return directions.find(value => event.key === `Arrow${value[0].toUpperCase()}${value.slice(1)}`);
+}
+window.addEventListener('keydown', event => {
   if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
-  const direction = directions.find(value => event.key === `Arrow${value[0].toUpperCase()}${value.slice(1)}`);
+  const direction = arrow(event);
   if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  movement.request(direction);
+  if (!event.repeat) input(direction, true);
+});
+window.addEventListener('keyup', event => {
+  const direction = arrow(event);
+  if (direction) {
+    simulate();
+    movement.release(direction);
+  }
 });
 
 for (const button of directionButtons) {
   const direction = directions.find(value => value === button.dataset.direction);
-  if (direction) button.addEventListener('click', () => movement.request(direction));
+  if (!direction) continue;
+  button.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    button.setPointerCapture(event.pointerId);
+    input(direction, true);
+  });
+  const release = () => {
+    simulate();
+    movement.release(direction);
+  };
+  button.addEventListener('lostpointercapture', release);
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('click', event => {
+    if (!event.detail) input(direction, false);
+  });
 }
 
 function resetRound() {
@@ -609,6 +587,8 @@ function resetRound() {
   revealWord = false;
   startingRound = createActiveRound();
   round = startingRound;
+  movement = new Motion(round);
+  lastFrame = performance.now();
   paused = false;
   savedOnPause = false;
   showLanguage();
@@ -617,7 +597,7 @@ function resetRound() {
     scene.drawCubes();
     scene.positionRobots();
   }
-  restartPatrolTimer();
+
   saveProgress();
 }
 
@@ -663,7 +643,7 @@ function playerAtStart(): boolean {
 }
 
 function confirmRoundReset(message: string): boolean {
-  const hasActiveProgress = !playerAtStart() || round.wrongPickups > 0 || round.stage > 0;
+  const hasActiveProgress = movement.moving || !playerAtStart() || round.wrongPickups > 0 || round.stage > 0;
   return round.status === 'complete' || !hasActiveProgress || window.confirm(message);
 }
 
@@ -704,18 +684,20 @@ for (const channel of channelNames) {
 }
 
 pauseButton.addEventListener('click', () => {
+  simulate();
   if (round.status === 'complete') return;
   paused = !paused;
+  movement.paused = paused;
   savedOnPause = false;
   if (paused) {
-    clearMovementInput();
+    movement.releaseHold();
+    cancelSwipe();
     if (scene.sys.isActive()) scene.positionRobots();
     stopAudio();
     musicOutput.stop(false);
-    stopPatrolTimer();
+
     saveProgress(true);
   } else {
-    startPatrolTimer();
     startMusic();
   }
   showRoundControls();

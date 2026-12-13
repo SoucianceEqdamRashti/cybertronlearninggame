@@ -1,65 +1,115 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createMovementPacer } from '../src/movement';
-import type { Direction } from '../src/maze';
+import { expect, it } from 'vitest';
+import { selectExercise } from '../src/alphabet-hunt';
+import { createRound, move } from '../src/maze';
+import { Motion, contact, chooseRoute } from '../src/movement';
+import { worldIds } from '../src/worlds';
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
+function game(arcade = false) {
+  let round = createRound(0, selectExercise('en-GB', 0), arcade ? 'arcade' : 'relaxed');
+  const motion = new Motion(round);
+  const advance = (ms: number) => motion.advance(ms, () => round, direction => {
+    round = move(round, direction);
+  }, () => { throw Error('unexpected contact'); });
+  return { motion, advance };
+}
 
-it.each([
-  { style: 'relaxed', interval: 150 },
-  { style: 'arcade', interval: 80 },
-] as const)('runs one move immediately and buffers only the latest in $style', ({ style, interval }) => {
-  const move = vi.fn(() => true);
-  const movement = createMovementPacer(() => style, move);
-
-  movement.request('right');
-  movement.request('up');
-  movement.request('down');
-  vi.advanceTimersByTime(interval - 1);
-  expect(move.mock.calls).toEqual([['right']]);
-
-  vi.advanceTimersByTime(1);
-  expect(move.mock.calls).toEqual([['right'], ['down']]);
-  vi.runAllTimers();
-  expect(move).toHaveBeenCalledTimes(2);
+it('holds across frame boundaries, stops at walls and releases gently', () => {
+  const { motion, advance } = game();
+  motion.press('right');
+  advance(120); advance(180);
+  expect(motion.player).toEqual({ x: 3, y: 1 });
+  advance(800);
+  expect(motion.player).toEqual({ x: 5, y: 1 });
+  motion.press('down');
+  advance(40); motion.release('down'); advance(450);
+  expect(motion.player).toEqual({ x: 5, y: 2 });
 });
 
-it('allows a legal move immediately after a buffered request hits a wall', () => {
-  const move = vi.fn((direction: Direction) => direction !== 'up');
-  const movement = createMovementPacer(() => 'relaxed', move);
-
-  movement.request('right');
-  movement.request('up');
-  vi.advanceTimersByTime(150);
-  movement.request('left');
-
-  expect(move.mock.calls).toEqual([['right'], ['up'], ['left']]);
+it('buffers an early Arcade turn, glides automatically and reverses mid-edge', () => {
+  const { motion, advance } = game(true);
+  motion.tap('right'); advance(120);
+  motion.tap('down'); advance(240);
+  expect(motion.player).toEqual({ x: 5, y: 1.5 });
+  motion.tap('up'); advance(20);
+  expect(motion.player).toEqual({ x: 5, y: 1.25 });
+  advance(20);
+  expect(motion.player).toEqual({ x: 5, y: 1 });
 });
 
-it('drops buffered movement when cleared and allows fresh input immediately', () => {
-  const move = vi.fn(() => true);
-  const movement = createMovementPacer(() => 'arcade', move);
-
-  movement.request('right');
-  movement.request('up');
-  movement.clear();
-  movement.request('left');
-  vi.runAllTimers();
-
-  expect(move.mock.calls).toEqual([['right'], ['left']]);
+it('detects overlap and crossing between samples', () => {
+  const a = { x: 2, y: 3 }, b = { x: 3, y: 3 };
+  expect(contact(a, a, a, a)).toBe(true);
+  expect(contact(a, b, b, a)).toBe(true);
+  expect(contact(a, a, b, b)).toBe(false);
 });
 
-it('keeps cooldown cleared when the move itself restarts the round', () => {
-  const move = vi.fn((direction: Direction) => {
-    if (direction === 'up') movement.clear();
-    return true;
-  });
-  const movement = createMovementPacer(() => 'arcade', move);
+it.each(worldIds)('routes through the old patrol lane and keeps moving around protected cells in %s', world => {
+  const round = createRound(0, selectExercise('en-GB', 0), 'arcade', world);
+  expect(chooseRoute(round, {x: 5, y: 3}, {x: 7, y: 3}, [])).toEqual({x: 6, y: 3});
+  const motion = new Motion(round);
+  const visited = motion.robots.map(() => new Set<string>());
+  for (let i=0; i<100; i++) {
+    motion.advance(300, () => round, () => {}, () => { throw Error('spawn'); });
+    motion.robots.forEach((tile, index) => visited[index].add(JSON.stringify(tile)));
+  }
+  expect(visited.every(set => set.size > 20)).toBe(true);
+});
 
-  movement.request('right');
-  movement.request('up');
-  vi.advanceTimersByTime(80);
-  movement.request('left');
+it('preserves fractional motion through pause and different frame schedules', () => {
+  const continuous = game(true);
+  const split = game(true);
+  continuous.motion.tap('down');
+  split.motion.tap('down');
+  continuous.advance(135);
+  split.advance(37);
+  const frozen = split.motion.checkpoint();
+  split.motion.paused = true;
+  split.advance(3000);
+  expect(split.motion.checkpoint()).toEqual(frozen);
+  split.motion.paused = false;
+  for (const ms of [19, 51, 28]) split.advance(ms);
+  expect(split.motion.player).toEqual(continuous.motion.player);
+  expect(split.motion.robots).toEqual(continuous.motion.robots);
+  expect(split.motion.checkpoint()).toEqual(continuous.motion.checkpoint());
+});
 
-  expect(move.mock.calls).toEqual([['right'], ['up'], ['left']]);
+it.each(worldIds)('escapes the upper-left passage in %s even with an unreachable goal', world => {
+  const round = createRound(0, selectExercise('en-GB', 0), 'arcade', world);
+  let tile = { x: 4, y: 1 };
+  const out = { x: 5, y: 1 };
+  expect(chooseRoute(round, tile, round.player, [out])).toEqual(tile);
+  expect(chooseRoute(round, tile, round.player, [])).toEqual(out);
+  const target = { x: 7, y: 3 };
+  for (let i = 0; i < 5; i++) tile = chooseRoute(round, tile, target, []);
+  expect(tile).toEqual(target);
+});
+
+it('pursues the current tile or intercepts ahead on the same corridor', () => {
+  const round = { ...createRound(0, selectExercise('en-GB', 0), 'arcade'), player: { x: 5, y: 3 } };
+  for (const index of [1, 2]) {
+    const state = new Motion(round).checkpoint();
+    state.grace = 0;
+    state.enemies[index].from = state.enemies[index].to = { x: 6, y: 3 };
+    const motion = new Motion(round, state);
+    motion.tap('right');
+    motion.advance(5, () => round, () => {}, () => {});
+    expect(motion.checkpoint().enemies[index].to.x).toBe(index === 1 ? 5 : 7);
+  }
+});
+
+it('protects initial overlap and grants fresh grace on contact', () => {
+  const round = { ...createRound(0, selectExercise('en-GB', 0), 'arcade'), player: { x: 9, y: 3 } };
+  const state = new Motion(round).checkpoint();
+  expect(state.grace).toBe(1500);
+  state.grace = 10;
+  const motion = new Motion(round, state);
+  let hits = 0;
+  const tick = (ms: number) => motion.advance(ms, () => round, () => {}, () => hits++);
+  tick(5);
+  expect(hits).toBe(0);
+  tick(5);
+  expect(hits).toBe(1);
+  expect(motion.checkpoint().grace).toBe(1800);
+  tick(100);
+  expect(hits).toBe(1);
 });
