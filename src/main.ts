@@ -10,7 +10,7 @@ import {
   type Direction, type PlayStyle,
 } from './maze';
 import { worlds } from './worlds';
-import { Motion } from './movement';
+import { Motion, parseSpeed, speedFactors } from './movement';
 import { connectOffline, type OfflineState } from './offline';
 import { drawBackdrop, drawHero } from './sprite-art';
 import { bindSwipeControls } from './swipe-controls';
@@ -44,6 +44,7 @@ const tutorialInstruction = document.querySelector('#tutorial-instruction')!;
 const tutorialSkip = document.querySelector<HTMLButtonElement>('#tutorial-skip')!;
 const mazeElement = document.querySelector<HTMLElement>('#maze')!;
 const languageSelect = document.querySelector<HTMLSelectElement>('#language')!;
+const speedSelect = document.querySelector<HTMLSelectElement>('#speed')!;
 const playStyleSelect = document.querySelector<HTMLSelectElement>('#play-style')!;
 const speak = document.querySelector<HTMLButtonElement>('#speak')!;
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause')!;
@@ -72,6 +73,7 @@ const campaign = savedGame?.campaign ?? new Campaign();
 if (!savedGame) campaign.state.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tutorialComplete = savedGame?.tutorialComplete ?? false;
 let tutorialStep: 'move' | 'replay' | 'collect' = 'move';
+let speed = savedGame?.speed ?? 'normal';
 let playStyle: PlayStyle = savedGame?.playStyle ?? 'relaxed';
 let audioLevels: AudioLevels = savedGame?.audio ?? defaultAudioLevels;
 let roundNumber = savedGame?.roundNumber ?? 0;
@@ -157,7 +159,7 @@ function saveProgress(confirmPause = false) {
   const currentRound = round;
   const { player, patrolStep, hunters, wrongPickups, status, stage } = currentRound;
   return localSave.write({
-    playStyle, audio: audioLevels, campaign: campaign.state, tutorialComplete, roundNumber, practice: practice.checkpoint(),
+    playStyle, speed, audio: audioLevels, campaign: campaign.state, tutorialComplete, roundNumber, practice: practice.checkpoint(),
     round: { player, patrolStep, hunters, wrongPickups, status, stage },
     motion: movement.checkpoint(),
   }).then(() => {
@@ -242,6 +244,8 @@ function showLanguage() {
   document.querySelector('#music-volume-label')!.textContent = copy.musicVolume;
   document.documentElement.dataset.reduceMotion = String(campaign.state.reducedMotion);
   for (const channel of channelNames) showVolume(channel);
+  document.querySelector('#speed-label')!.textContent = copy.speed;
+  for (const option of speedSelect.options) option.textContent = copy.speeds[parseSpeed(option.value)];
   for (const option of playStyleSelect.options) {
     option.textContent = option.value === 'arcade' ? copy.arcade : copy.relaxed;
   }
@@ -453,7 +457,7 @@ function simulate() {
   const elapsed = Math.max(0, now - lastFrame);
   lastFrame = now;
   if (paused || document.hidden || !scene.sys.isActive() || round.status === 'complete') return;
-  movement.advance(Math.min(100, elapsed), () => round, step, () => {
+  movement.advance(Math.min(100, elapsed) * speedFactors[speed], () => round, step, () => {
     round = { ...round, player: startingRound.player, status: 'bumped' };
     clearMovementInput();
     showStatus();
@@ -717,6 +721,13 @@ languageSelect.addEventListener('change', () => {
     pauseButton.click();
     gameMenu.open = true;
   }
+});
+
+speedSelect.value = speed;
+speedSelect.addEventListener('change', () => {
+  simulate();
+  speed = parseSpeed(speedSelect.value);
+  saveProgress(paused);
 });
 
 playStyleSelect.addEventListener('change', () => {

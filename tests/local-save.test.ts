@@ -28,6 +28,7 @@ it('reconstructs the seeded maze and a review in the saved language', () => {
   if (typeof loaded === 'string') throw new Error(loaded);
 
   expect(loaded.round).toEqual(expected);
+  expect(loaded.speed).toBe('normal');
   expect(loaded.round.patrolStep).toBe(1);
   expect(loaded.audio).toEqual({ speech: 100, effects: 100 });
   expect(loaded.practice.checkpoint()).toEqual(save.practice);

@@ -1,4 +1,4 @@
-import { validMotion, type MotionSave } from './movement';
+import { parseSpeed, type Speed, validMotion, type MotionSave } from './movement';
 import { AlphabetHuntPractice, isLetterIn, type PracticeCheckpoint } from './alphabet-hunt';
 import { Campaign, parseCampaign, type CampaignCheckpoint } from './campaign';
 import { locales, type Language } from './locale';
@@ -13,6 +13,7 @@ export const defaultAudioLevels: AudioLevels = { speech: 100, effects: 100 };
 
 type SaveCheckpoint = Readonly<{
   playStyle: PlayStyle;
+  speed: Speed;
   audio: AudioLevels;
   tutorialComplete: boolean;
   campaign: CampaignCheckpoint;
@@ -124,7 +125,7 @@ export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported
   if (!round) return 'invalid';
   const motion = value.version === version ? value.motion as MotionSave : undefined;
   if (value.version === version && (!motion || !validMotion(round, motion))) return 'invalid';
-  return { playStyle, audio, tutorialComplete, campaign, roundNumber, motion, practice, startingRound, round };
+  return { playStyle, speed: parseSpeed(value.speed), audio, tutorialComplete, campaign, roundNumber, motion, practice, startingRound, round };
 }
 
 export function openLocalSave() {
