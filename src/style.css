@@ -84,6 +84,14 @@ h1 {
   background: #211a37;
 }
 
+#objective {
+  font-size: clamp(2.5rem, 4.4vw, 4rem);
+  font-weight: 850;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
 h2 { font-size: 1rem; margin: 0 0 3px; }
 p { margin: 0; }
 
@@ -159,7 +167,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   background: #141127;
 }
 
-#maze { aspect-ratio: 13 / 9; touch-action: pinch-zoom; }
+#maze { aspect-ratio: 19 / 14; touch-action: pinch-zoom; }
 #maze canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 
 .result {
@@ -183,7 +191,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 
 @media (min-width: 960px) {
   main {
-    width: min(100% - 32px, 1400px);
+    width: min(100% - 32px, 1860px);
     display: grid;
     grid-template-columns: clamp(216px, 20vw, 300px) minmax(0, 1fr);
     grid-template-areas: "heading heading" "controls board";
@@ -195,11 +203,16 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   .heading h1 { font-size: clamp(2rem, 3.4vw, 3.25rem); }
   .heading br { display: none; }
   .control-panel { grid-area: controls; display: flex; flex-direction: column; gap: 12px; }
-  .board {
+  .board-panel {
     grid-area: board;
-    width: min(100%, 1010px, max(560px, calc((100svh - 112px) * 1.4444)));
-    margin: 0;
+    width: min(100%, 1515px);
+    display: flex;
+    flex-direction: column;
+    max-height: max(420px, calc(100svh - 112px));
   }
+  .mission { flex: none; }
+  .board-viewport { min-height: 0; overflow-y: auto; scrollbar-color: #7656d9 #211a37; }
+  .board { margin-bottom: 0; }
   footer { order: -1; align-items: start; flex-direction: column; }
   .mode-cards { grid-template-columns: 1fr; }
   .mode-cards label { grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; padding-right: 28px; }
@@ -217,6 +230,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 }
 
 @media (max-width: 430px) {
+  .mission { align-items: start; flex-direction: column; }
   .game-options { grid-template-columns: 1fr; }
   .game-options label:not(:has(input)) { grid-template-columns: minmax(96px, .55fr) minmax(0, 1fr); align-items: center; }
   .game-options select { padding: 0 8px; font-size: .9rem; }

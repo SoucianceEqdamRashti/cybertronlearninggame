@@ -4,7 +4,7 @@ import { locales, type Language } from './locale';
 import { createRound, patrolStepMs, restoreRound, type PlayStyle, type RoundCheckpoint } from './maze';
 
 const saveKey = 'cybertron-learning-quest.alphabet-hunt';
-const version = 3;
+const version = 4;
 
 export type AudioLevels = Readonly<{ speech: number; effects: number }>;
 export const defaultAudioLevels: AudioLevels = { speech: 100, effects: 100 };
@@ -72,12 +72,14 @@ function parsePractice(value: unknown): PracticeCheckpoint | undefined {
 
 function parseRound(value: unknown): RoundCheckpoint | undefined {
   if (!isRecord(value)) return;
-  const { player, patrolStep, status, wrongPickups, stage = 0 } = value;
+  const { player, patrolStep, status, wrongPickups, hunters, stage = 0 } = value;
   if (!isRecord(player) || !isCount(player.x) || !isCount(player.y) || !isCount(wrongPickups)) return;
   if ((patrolStep !== null && !isCount(patrolStep)) || !isCount(stage)) return;
   if (status !== 'playing' && status !== 'retry' && status !== 'bumped' && status !== 'restarted'
     && status !== 'complete' && status !== 'stage' && status !== 'exit') return;
-  return { player: { x: player.x, y: player.y }, patrolStep, status, wrongPickups, stage };
+  if (hunters !== undefined && (!Array.isArray(hunters) || hunters.length > 2
+    || !hunters.every(tile => isRecord(tile) && isCount(tile.x) && isCount(tile.y)))) return;
+  return { player: { x: player.x, y: player.y }, patrolStep, status, wrongPickups, stage, hunters };
 }
 
 export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported' {
@@ -88,7 +90,9 @@ export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported
     return 'invalid';
   }
   if (!isRecord(value)) return 'invalid';
-  if (value.version !== 1 && value.version !== 2 && value.version !== version) return isCount(value.version) ? 'unsupported' : 'invalid';
+  if (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== version) {
+    return isCount(value.version) ? 'unsupported' : 'invalid';
+  }
 
   const { playStyle, roundNumber, patrolRemainingMs } = value;
   if (playStyle !== 'relaxed' && playStyle !== 'arcade') return 'invalid';
@@ -97,8 +101,8 @@ export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported
   const practiceCheckpoint = parsePractice(value.practice);
   const roundCheckpoint = parseRound(value.round);
   const audio = value.version === 1 ? defaultAudioLevels : parseAudio(value.audio);
-  if (!practiceCheckpoint || !roundCheckpoint || !audio) return 'invalid';
-  const tutorialComplete = value.version === version ? value.tutorialComplete : practiceCheckpoint.completedRounds > 0;
+  if (!practiceCheckpoint || !roundCheckpoint || !audio || (value.version === version && roundCheckpoint.hunters === undefined)) return 'invalid';
+  const tutorialComplete = value.version >= 3 ? value.tutorialComplete : practiceCheckpoint.completedRounds > 0;
   if (typeof tutorialComplete !== 'boolean') return 'invalid';
 
   const { review, language, pending } = practiceCheckpoint;

@@ -7,10 +7,10 @@ import { defaultAudioLevels, openLocalSave, type AudioLevels } from './local-sav
 import { locales, type Language } from './locale';
 import {
   advancePatrol, createRound, directions, exitIsOpen, exitTile, maze, move, patrolStepMs, patrolTile, roundAnswer, wrongPickupThresholds,
-  type Direction, type PlayStyle,
+  type Direction, type PlayStyle, type Tile,
 } from './maze';
 import { worlds } from './worlds';
-import { createMovementPacer } from './movement';
+import { createMovementPacer, stepIntervalMs } from './movement';
 import { connectOffline, type OfflineState } from './offline';
 import { drawBackdrop, drawHero } from './sprite-art';
 import { bindSwipeControls } from './swipe-controls';
@@ -25,6 +25,7 @@ const width = maze[0].length * tileSize;
 const height = maze.length * tileSize;
 const status = document.querySelector('#status')!;
 const objective = document.querySelector('#objective')!;
+const boardViewport = document.querySelector<HTMLDivElement>('.board-viewport')!;
 const lessonVisual = document.querySelector<HTMLElement>('#lesson-visual')!;
 const wordSlots = document.querySelector<HTMLElement>('#word-slots')!;
 const revealClue = document.querySelector<HTMLButtonElement>('#reveal-clue')!;
@@ -151,10 +152,10 @@ function showSaveStatus() {
 
 function saveProgress(confirmPause = false) {
   const currentRound = round;
-  const { player, patrolStep, wrongPickups, status, stage } = currentRound;
+  const { player, patrolStep, hunters, wrongPickups, status, stage } = currentRound;
   return localSave.write({
     playStyle, audio: audioLevels, campaign: campaign.state, tutorialComplete, roundNumber, practice: practice.checkpoint(),
-    round: { player, patrolStep, wrongPickups, status, stage },
+    round: { player, patrolStep, hunters, wrongPickups, status, stage },
     patrolRemainingMs: remainingPatrolTime(),
   }).then(() => {
     if (confirmPause && paused && round === currentRound) savedOnPause = localSave.state === 'ready';
@@ -326,12 +327,12 @@ class MazeScene extends Phaser.Scene {
   private backdrop!: Phaser.GameObjects.Graphics;
   private cubeArtwork!: Phaser.GameObjects.Graphics;
   private robot!: Phaser.GameObjects.Graphics;
-  private patrolRobot!: Phaser.GameObjects.Graphics;
+  private patrolRobots: Phaser.GameObjects.Graphics[] = [];
   private cubes: Phaser.GameObjects.Text[] = [];
   private facing: Direction = 'right';
   private phase = -1;
-  private heroX = -1;
-  private heroY = -1;
+  private lastViewedPosition?: Tile;
+  private readonly spriteDestinations = new WeakMap<Phaser.GameObjects.Graphics, Tile>();
 
   create() {
     this.walls = this.add.graphics();
@@ -340,12 +341,15 @@ class MazeScene extends Phaser.Scene {
     this.robot = this.add.graphics();
     drawHero(this.robot, campaign.state.avatar, campaign.state.form, this.facing, 0);
     this.robot.setDepth(2);
-    this.patrolRobot = this.add.graphics().setDepth(2);
-    this.patrolRobot.fillStyle(0x563360).fillRoundedRect(-11, -9, 22, 18, 5);
-    this.patrolRobot.fillStyle(0xffd36e).fillRoundedRect(-9, -10, 18, 16, 5);
-    this.patrolRobot.fillStyle(0x382542).fillRoundedRect(-6, -6, 12, 6, 2);
-    this.patrolRobot.fillStyle(0xffffff).fillRect(-4, -4, 2, 2).fillRect(2, -4, 2, 2);
-    this.patrolRobot.fillStyle(0xe38bb0).fillRect(-9, 6, 5, 3).fillRect(4, 6, 5, 3);
+    this.patrolRobots = [0xffd36e, 0xf685c0, 0x85e0a1].map(color => {
+      const sprite = this.add.graphics().setDepth(2);
+      sprite.fillStyle(0x563360).fillRoundedRect(-11, -9, 22, 18, 5);
+      sprite.fillStyle(color).fillRoundedRect(-9, -10, 18, 16, 5);
+      sprite.fillStyle(0x382542).fillRoundedRect(-6, -6, 12, 6, 2);
+      sprite.fillStyle(0xffffff).fillRect(-4, -4, 2, 2).fillRect(2, -4, 2, 2);
+      sprite.fillStyle(color).fillRect(-9, 6, 5, 3).fillRect(4, 6, 5, 3);
+      return sprite;
+    });
     this.drawWorld();
     this.drawCubes();
     this.positionRobots();
@@ -397,6 +401,7 @@ class MazeScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    this.followPlayer();
     const phase = campaign.state.reducedMotion || paused ? 0 : Math.floor(time / 190) % 4;
     if (phase === this.phase) return;
     this.phase = phase;
@@ -404,23 +409,48 @@ class MazeScene extends Phaser.Scene {
     drawBackdrop(this.backdrop, round.world, phase);
   }
 
-  positionRobots(direction?: Direction) {
+  private followPlayer() {
+    if (round.status === 'complete') return;
+    const { x, y } = this.robot;
+    if (this.lastViewedPosition?.x === x && this.lastViewedPosition.y === y) return;
+    this.lastViewedPosition = { x, y };
+    if (boardViewport.scrollHeight <= boardViewport.clientHeight) return;
+    const canvas = this.game.canvas.getBoundingClientRect();
+    const viewport = boardViewport.getBoundingClientRect();
+    const scale = canvas.height / height;
+    const position = canvas.top + y * scale;
+    const margin = Math.min(tileSize * scale, viewport.height / 4);
+    if (position < viewport.top + margin) boardViewport.scrollTop += position - viewport.top - margin;
+    else if (position > viewport.bottom - margin) boardViewport.scrollTop += position - viewport.bottom + margin;
+  }
+
+  private placeSprite(sprite: Phaser.GameObjects.Graphics, tile: Tile, duration: number, snap: boolean) {
+    const previous = this.spriteDestinations.get(sprite);
+    const distance = previous ? Math.abs(previous.x - tile.x) + Math.abs(previous.y - tile.y) : 0;
+    if (previous && distance === 0 && !snap) return;
+    this.spriteDestinations.set(sprite, tile);
+    this.tweens.killTweensOf(sprite);
+    const x = tile.x * tileSize + tileSize / 2;
+    const y = tile.y * tileSize + tileSize / 2;
+    if (!snap && distance === 1 && duration > 0) {
+      this.tweens.add({ targets: sprite, x, y, duration, ease: 'Linear' });
+    } else sprite.setPosition(x, y);
+  }
+
+  positionRobots(direction?: Direction, animatePatrol = false) {
     if (direction) this.facing = direction;
     drawHero(this.robot, campaign.state.avatar, campaign.state.form, this.facing, Math.max(0, this.phase));
-    const { x, y } = round.player;
-    if (x !== this.heroX || y !== this.heroY) {
-      const adjacent = Math.abs(x - this.heroX) + Math.abs(y - this.heroY) === 1;
-      this.heroX = x;
-      this.heroY = y;
-      this.tweens.killTweensOf(this.robot);
-      const target = { x: x * tileSize + 16, y: y * tileSize + 16 };
-      if (direction && adjacent && !campaign.state.reducedMotion && round.status !== 'complete') {
-        this.tweens.add({ ...target, targets: this.robot, duration: playStyle === 'arcade' ? 65 : 115, ease: 'Sine.easeOut' });
-      } else this.robot.setPosition(target.x, target.y);
-    }
-    const tile = patrolTile(round);
-    this.patrolRobot.setVisible(tile !== undefined);
-    if (tile) this.patrolRobot.setPosition(tile.x * tileSize + 16, tile.y * tileSize + 16);
+    const snap = campaign.state.reducedMotion || (!direction && !animatePatrol);
+    const heroDuration = direction && round.status !== 'complete' && round.status !== 'bumped' && round.status !== 'restarted'
+      ? stepIntervalMs[playStyle] : 0;
+    this.placeSprite(this.robot, round.player, heroDuration, snap);
+    const robots = [patrolTile(round), ...round.hunters];
+    this.patrolRobots.forEach((sprite, index) => {
+      const tile = robots[index];
+      sprite.setVisible(tile !== undefined);
+      const snapEnemy = snap || round.status === 'restarted' || (Boolean(direction) && round.status === 'bumped');
+      if (tile) this.placeSprite(sprite, tile, animatePatrol ? 150 : 0, snapEnemy);
+    });
   }
 
   sparkle() {
@@ -469,7 +499,7 @@ function startPatrolTimer() {
       const next = advancePatrol(round);
       const playerMoved = next.player !== round.player;
       round = next;
-      scene.positionRobots();
+      scene.positionRobots(undefined, !playerMoved);
       if (playerMoved) {
         clearMovementInput();
         showStatus();
@@ -679,6 +709,7 @@ pauseButton.addEventListener('click', () => {
   savedOnPause = false;
   if (paused) {
     clearMovementInput();
+    if (scene.sys.isActive()) scene.positionRobots();
     stopAudio();
     musicOutput.stop(false);
     stopPatrolTimer();

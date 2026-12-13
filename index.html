@@ -23,17 +23,6 @@
             <button id="apply-update" type="button" hidden>Apply update</button>
             <button id="start-level" type="button">Start level</button>
           </details>
-          <section class="mission" aria-labelledby="mission-title">
-            <div>
-              <h2 id="mission-title">Alphabet Hunt</h2>
-              <p id="objective"></p>
-              <div id="lesson-visual" class="lesson-visual" hidden></div>
-              <p id="word-slots" class="word-slots" hidden></p>
-              <button id="reveal-clue" type="button" hidden>Show written clue</button>
-              <p id="level-progress" hidden></p>
-            </div>
-            <button id="restart" type="button">New round</button>
-          </section>
           <div class="prompt-controls">
             <button id="speak" type="button">Hear the letter</button>
             <button id="pause" type="button">Pause</button>
@@ -90,13 +79,28 @@
           </div>
         </footer>
       </div>
-      <div class="board">
-        <div id="maze" role="img" aria-label="Maze with your character and energy cubes"></div>
-        <div id="result" class="result" hidden>
-          <strong id="completion">Market powered!</strong>
-          <p id="round-score" hidden></p>
-          <button id="again" type="button">Play again</button>
-          <button id="back-to-menu" type="button" hidden>Choose a level</button>
+      <div class="board-panel">
+        <section class="mission" aria-labelledby="mission-title">
+          <div>
+            <h2 id="mission-title">Alphabet Hunt</h2>
+            <p id="objective"></p>
+            <div id="lesson-visual" class="lesson-visual" hidden></div>
+            <p id="word-slots" class="word-slots" hidden></p>
+            <button id="reveal-clue" type="button" hidden>Show written clue</button>
+            <p id="level-progress" hidden></p>
+          </div>
+          <button id="restart" type="button">New round</button>
+        </section>
+        <div class="board-viewport">
+          <div class="board">
+            <div id="maze" role="img" aria-label="Maze with your character and energy cubes"></div>
+            <div id="result" class="result" hidden>
+              <strong id="completion">Market powered!</strong>
+              <p id="round-score" hidden></p>
+              <button id="again" type="button">Play again</button>
+              <button id="back-to-menu" type="button" hidden>Choose a level</button>
+            </div>
+          </div>
         </div>
       </div>
     </main>

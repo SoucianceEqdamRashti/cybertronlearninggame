@@ -20,11 +20,14 @@ type Round = Readonly<{
   exercise: Exercise;
   cubes: readonly Cube[];
   patrolStep: number | null;
+  hunters: readonly Tile[];
   wrongPickups: number;
   status: 'playing' | 'retry' | 'bumped' | 'restarted' | 'stage' | 'exit' | 'complete';
 }>;
 
-export type RoundCheckpoint = Pick<Round, 'player' | 'patrolStep' | 'wrongPickups' | 'status' | 'stage'>;
+export type RoundCheckpoint = Pick<Round, 'player' | 'patrolStep' | 'wrongPickups' | 'status' | 'stage'> & {
+  hunters?: readonly Tile[];
+};
 
 const offsets: Record<Direction, Tile> = {
   up: { x: 0, y: -1 },
@@ -34,8 +37,10 @@ const offsets: Record<Direction, Tile> = {
 };
 
 const spawn = { x: 1, y: 1 };
-export const exitTile = { x: 10, y: 6 };
+const oldExit = { x: 10, y: 6 };
+export const exitTile = { x: 17, y: 12 };
 const patrolRoute = [9, 8, 7, 6, 5, 6, 7, 8].map(x => ({ x, y: 3 }));
+const hunterSpawns = [{ x: 17, y: 5 }, { x: 9, y: 12 }];
 const answerTiles = [
   { x: 5, y: 1 }, { x: 11, y: 1 }, { x: 7, y: 3 }, { x: 3, y: 3 },
   { x: 1, y: 5 }, { x: 11, y: 5 }, { x: 3, y: 7 }, { x: 9, y: 7 },
@@ -51,7 +56,7 @@ function safeRoute(world: WorldId, from: Tile, target: Tile, distractors: readon
     seen.add(key);
     for (const { x, y } of Object.values(offsets)) {
       const step = { x: tile.x + x, y: tile.y + y };
-      if (worlds[world].grid[step.y]?.[step.x] === '.' && !sameTile(step, exitTile)
+      if (worlds[world].core[step.y]?.[step.x] === '.' && !sameTile(step, oldExit)
         && !distractors.some(blocked => sameTile(blocked, step))) pending.push(step);
     }
   }
@@ -96,8 +101,8 @@ function cubesFor(seed: number, exercise: Exercise, stage: number, world: WorldI
         }
       }
       if (!found) {
-        const extra = worlds[world].grid.flatMap((row, y) => [...row].flatMap((cell, x) => cell === '.' ? [{ x, y }] : []))
-          .find(tile => !sameTile(tile, origin) && !sameTile(tile, spawn) && !sameTile(tile, exitTile)
+        const extra = worlds[world].core.flatMap((row, y) => [...row].flatMap((cell, x) => cell === '.' ? [{ x, y }] : []))
+          .find(tile => !sameTile(tile, origin) && !sameTile(tile, spawn) && !sameTile(tile, oldExit)
             && !assigned.some(cube => sameTile(cube.tile, tile)) && safe(tile));
         if (!extra) throw new Error(`No legal cube placement in ${world} for seed ${seed}, stage ${stage}`);
         const cube = { tile: extra, letter };
@@ -115,7 +120,8 @@ function cubesFor(seed: number, exercise: Exercise, stage: number, world: WorldI
 export function createRound(seed: number, exercise: Exercise, playStyle: PlayStyle = 'relaxed', world: WorldId = 'neon'): Round {
   return {
     seed, exercise, world, player: spawn, stage: 0, cubes: cubesFor(seed, exercise, 0, world),
-    patrolStep: playStyle === 'arcade' ? 0 : null, wrongPickups: 0, status: 'playing',
+    patrolStep: playStyle === 'arcade' ? 0 : null, hunters: playStyle === 'arcade' ? hunterSpawns : [],
+    wrongPickups: 0, status: 'playing',
   };
 }
 
@@ -136,12 +142,16 @@ export function patrolTile(round: Round): Tile | undefined {
 }
 
 export function restoreRound(initial: Round, checkpoint: RoundCheckpoint): Round | undefined {
-  const { player, patrolStep, status, wrongPickups, stage } = checkpoint;
+  const { patrolStep, status, wrongPickups, stage, hunters = initial.hunters } = checkpoint;
+  const player = checkpoint.hunters === undefined && status === 'complete' && initial.exercise.lesson && sameTile(checkpoint.player, oldExit)
+    ? exitTile : checkpoint.player;
   if (worlds[initial.world].grid[player.y]?.[player.x] !== '.' || wrongPickups >= wrongPickupThresholds.restart) return;
   if (initial.patrolStep === null ? patrolStep !== null : patrolStep === null || !patrolRoute[patrolStep]) return;
   if (stage > (initial.exercise.lesson?.steps.length ?? 0)) return;
+  if (hunters.length !== initial.hunters.length || hunters.some((tile, index) => !hunterCanEnter({ ...initial, stage }, tile)
+    || hunters.slice(0, index).some(other => sameTile(tile, other)))) return;
 
-  const saved = { ...initial, ...checkpoint, cubes: cubesFor(initial.seed, initial.exercise, stage, initial.world) };
+  const saved = { ...initial, ...checkpoint, player, hunters, cubes: cubesFor(initial.seed, initial.exercise, stage, initial.world) };
   const cube = saved.cubes.find(({ tile }) => sameTile(tile, player));
   const atSpawn = sameTile(player, spawn);
   const open = exitIsOpen(saved);
@@ -166,12 +176,46 @@ export function restoreRound(initial: Round, checkpoint: RoundCheckpoint): Round
 
 function hitsPatrol(round: Round, player: Tile): boolean {
   const patrol = patrolTile(round);
-  return patrol?.x === player.x && patrol.y === player.y;
+  return Boolean(patrol && sameTile(patrol, player)) || round.hunters.some(tile => sameTile(tile, player));
+}
+
+function safeFromHunters(tile: Tile): boolean {
+  return tile.x + tile.y <= 4;
+}
+
+function hunterCanEnter(round: Round, tile: Tile): boolean {
+  return worlds[round.world].grid[tile.y]?.[tile.x] === '.' && !safeFromHunters(tile)
+    && !patrolRoute.some(patrol => sameTile(patrol, tile))
+    && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, exitTile));
+}
+
+function chase(round: Round, from: Tile, occupied: readonly Tile[]): Tile {
+  if (safeFromHunters(round.player)) return from;
+  const distance = (tile: Tile) => Math.abs(round.player.x - tile.x) + Math.abs(round.player.y - tile.y);
+  const pending = [{ tile: from, first: from }];
+  const seen = new Set([`${from.x},${from.y}`]);
+  let best = pending[0];
+  for (const candidate of pending) {
+    if (sameTile(candidate.tile, round.player)) return candidate.first;
+    if (distance(candidate.tile) < distance(best.tile)) best = candidate;
+    for (const offset of Object.values(offsets)) {
+      const tile = { x: candidate.tile.x + offset.x, y: candidate.tile.y + offset.y };
+      const key = `${tile.x},${tile.y}`;
+      if (seen.has(key) || !hunterCanEnter(round, tile) || occupied.some(other => sameTile(other, tile))) continue;
+      seen.add(key);
+      pending.push({ tile, first: sameTile(candidate.tile, from) ? tile : candidate.first });
+    }
+  }
+  return best.first;
 }
 
 export function advancePatrol(round: Round): Round {
   if (round.patrolStep === null || round.status === 'complete') return round;
-  const next = { ...round, patrolStep: (round.patrolStep + 1) % patrolRoute.length };
+  const hunters = [...round.hunters];
+  hunters.forEach((hunter, index) => {
+    hunters[index] = chase(round, hunter, hunters.filter((_tile, other) => index !== other));
+  });
+  const next = { ...round, hunters, patrolStep: (round.patrolStep + 1) % patrolRoute.length };
   return hitsPatrol(next, next.player) ? { ...next, player: spawn, status: 'bumped' } : next;
 }
 
