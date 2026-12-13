@@ -1,32 +1,232 @@
-import type { Direction, PlayStyle } from './maze';
+import { directions, exitIsOpen, exitTile, offsets, patrolTile, protectedTile, sameTile, type Direction, type Round, type Tile } from './maze';
+import { worlds } from './worlds';
 
-export const stepIntervalMs: Record<PlayStyle, number> = { relaxed: 150, arcade: 80 };
+// Milliseconds per tile, in sprite order. Larger values give children more time.
+export const robotTiming = { patrol: 380, pursuit: 300, intercept: 340 };
+function durations(timing: typeof robotTiming) {
+  return [timing.patrol, timing.pursuit, timing.intercept];
+}
+const playerTiming = { relaxed: 150, arcade: 80 };
+const opposite: Record<Direction, Direction> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const waypoints = [{ x: 17, y: 1 }, { x: 17, y: 11 }, { x: 3, y: 11 }, { x: 5, y: 3 }];
+// Substeps bound collision checks and let a frame span multiple tile centers.
+const stepMs = 5;
 
-export function createMovementPacer(playStyle: () => PlayStyle, move: (direction: Direction) => boolean) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let pending: Direction | undefined;
+function neighbor(tile: Tile, direction: Direction): Tile {
+  const offset = offsets[direction];
+  return { x: tile.x + offset.x, y: tile.y + offset.y };
+}
 
-  function clear() {
-    clearTimeout(timer);
-    timer = undefined;
-    pending = undefined;
-  }
+function open(round: Round, tile: Tile) {
+  return worlds[round.world].grid[tile.y]?.[tile.x] === '.'
+    && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, exitTile));
+}
 
-  function request(direction: Direction) {
-    if (timer !== undefined) {
-      pending = direction;
-      return;
+export function chooseRoute(round: Round, from: Tile, target: Tile, occupied: Tile[], last?: Tile): Tile {
+  const width = worlds[round.world].grid[0].length;
+  const queue = [{ tile: from, first: from }];
+  const seen = new Set([from.y * width + from.x]);
+  let reverse: Tile | undefined;
+  for (const { tile, first } of queue) {
+    if (sameTile(tile, target) && tile !== from) return first;
+    for (const direction of directions) {
+      const next = neighbor(tile, direction);
+      const key = next.y * width + next.x;
+      if (!open(round, next) || protectedTile(next) || seen.has(key)) continue;
+      if (tile === from) {
+        if (occupied.some(other => sameTile(next, other))) continue;
+        if (last && sameTile(next, last) && !sameTile(next, target)) {
+          reverse = next;
+          continue;
+        }
+      }
+      seen.add(key);
+      queue.push({ tile: next, first: tile === from ? next : first });
     }
+  }
+  if (reverse && !protectedTile(target) && !sameTile(target, from)) {
+    return chooseRoute(round, from, target, occupied);
+  }
+  // The farthest reachable cell gives a way out of a disconnected or blocked pocket.
+  return queue.length > 1 ? queue[queue.length - 1].first : reverse ?? from;
+}
 
-    // Arm the timer first so a move that ends or restarts the round can clear it.
-    timer = setTimeout(() => {
-      const next = pending;
-      clear();
-      if (next) request(next);
-    }, stepIntervalMs[playStyle()]);
+export function contact(a: Tile, b: Tile, c: Tile, d: Tile) {
+  const x = a.x - c.x, y = a.y - c.y;
+  const dx = b.x - d.x - x, dy = b.y - d.y - y;
+  const length = dx * dx + dy * dy;
+  const time = length ? Math.max(0, Math.min(1, -(x * dx + y * dy) / length)) : 0;
+  return Math.hypot(x + time * dx, y + time * dy) < 0.57;
+}
 
-    if (!move(direction)) clear();
+function interpolate(a: Tile, b: Tile, fraction: number): Tile {
+  return { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction };
+}
+
+type Robot = { from: Tile; to: Tile; last?: Tile; elapsed: number; waypoint: number };
+export type MotionSave = {
+  direction?: Direction; turn?: Direction; edge?: Direction; elapsed: number; reversing: boolean;
+  enemies: Robot[]; grace: number;
+};
+
+export function validMotion(round: Round, state: MotionSave): boolean {
+  const valid = (tile: Tile) => tile && Number.isInteger(tile.x) && Number.isInteger(tile.y) && open(round, tile);
+  const duration = round.patrolStep === null ? playerTiming.relaxed : playerTiming.arcade;
+  return !!state && [state.direction, state.turn, state.edge].every(value => value === undefined || directions.includes(value))
+    && typeof state.reversing === 'boolean' && Number.isInteger(state.elapsed) && state.elapsed >= 0
+    && state.elapsed < duration && state.elapsed % stepMs === 0
+    && (state.edge ? open(round, neighbor(round.player, state.edge)) : !state.elapsed && !state.reversing)
+    && Number.isInteger(state.grace) && state.grace >= 0 && state.grace <= 1800
+    && Array.isArray(state.enemies) && state.enemies.length === (round.patrolStep === null ? 0 : 3)
+    && state.enemies.every((robot, i) => robot && valid(robot.from) && valid(robot.to)
+      && !protectedTile(robot.from) && !protectedTile(robot.to) && (!robot.last || valid(robot.last))
+      && Math.abs(robot.from.x - robot.to.x) + Math.abs(robot.from.y - robot.to.y) <= 1
+      && Number.isInteger(robot.elapsed) && robot.elapsed >= 0 && robot.elapsed < durations(robotTiming)[i]
+      && Number.isInteger(robot.waypoint) && !!waypoints[robot.waypoint]);
+}
+
+export class Motion {
+  private held?: Direction;
+  private remainder = 0;
+  private readonly duration: number;
+  private readonly robotDurations: number[];
+  private readonly state: MotionSave;
+  player: Tile;
+  robots: Tile[];
+  paused = false;
+
+  constructor(private round: Round, saved?: MotionSave, timing = robotTiming) {
+    this.robotDurations = durations(timing);
+    this.duration = round.patrolStep === null ? playerTiming.relaxed : playerTiming.arcade;
+    const patrol = patrolTile(round);
+    const starts = patrol ? [patrol, ...round.hunters] : [];
+    this.state = saved ? structuredClone(saved) : {
+      elapsed: 0, reversing: false, grace: 1500,
+      enemies: starts.map((from, waypoint) => ({ from, to: from, elapsed: 0, waypoint })),
+    };
+    this.player = this.playerPosition(round);
+    this.robots = this.state.enemies.map((robot, i) => interpolate(robot.from, robot.to, robot.elapsed / this.robotDurations[i]));
   }
 
-  return { request, clear };
+  get moving() { return !!this.state.edge; }
+  get facing() { return this.state.direction; }
+  checkpoint() { return structuredClone(this.state); }
+  clear() { this.held = undefined; this.state.turn = undefined; this.state.direction = undefined; }
+  releaseHold() { this.held = undefined; this.state.turn = undefined; }
+  press(direction: Direction) { this.held = direction; this.tap(direction); }
+  release(direction: Direction) { if (this.held === direction) this.held = undefined; }
+
+  tap(direction: Direction) {
+    const s = this.state;
+    if (s.edge && !s.elapsed && direction === opposite[s.edge]) {
+      s.edge = undefined;
+      s.direction = undefined;
+    }
+    if (!s.edge && open(this.round, neighbor(this.round.player, direction))) {
+      s.edge = s.direction = direction;
+      s.turn = undefined;
+    } else if (s.edge && (direction === opposite[s.edge] || (s.reversing && direction === s.edge))) {
+      s.reversing = direction !== s.edge;
+      s.direction = direction;
+      s.turn = undefined;
+    } else s.turn = direction;
+  }
+
+  private playerPosition(round: Round) {
+    const { edge, elapsed } = this.state;
+    return edge ? interpolate(round.player, neighbor(round.player, edge), elapsed / this.duration) : round.player;
+  }
+
+  private walk(round: Round, arrive: (direction: Direction) => void) {
+    const s = this.state;
+    if (!s.edge) {
+      const forward = round.patrolStep === null ? this.held : s.direction;
+      const wanted = s.turn ?? this.held;
+      if (wanted && open(round, neighbor(round.player, wanted))) {
+        s.edge = wanted;
+        s.turn = undefined;
+      } else if (forward && open(round, neighbor(round.player, forward))) {
+        s.edge = forward;
+      } else {
+        s.turn = undefined;
+        s.direction = undefined;
+        return;
+      }
+      s.direction = s.edge;
+    }
+    s.elapsed += s.reversing ? -stepMs : stepMs;
+    if (s.elapsed <= 0 || s.elapsed >= this.duration) {
+      const arrival = s.reversing ? undefined : s.edge;
+      s.elapsed = 0;
+      s.edge = undefined;
+      s.reversing = false;
+      if (arrival) arrive(arrival);
+    }
+  }
+
+  private route(round: Round, robot: Robot, index: number) {
+    const s = this.state;
+    const occupied = s.enemies.filter(other => other !== robot).flatMap(other => [other.from, other.to]);
+    if (sameTile(robot.from, waypoints[robot.waypoint])) robot.waypoint = (robot.waypoint + 1) % waypoints.length;
+    let target = waypoints[robot.waypoint];
+    if (index && !protectedTile(this.player) && !s.grace) {
+      target = round.player;
+      if (index === 2 && s.direction) {
+        let heading = s.direction;
+        for (let look = 0; look < 4; look++) {
+          if (s.turn && open(round, neighbor(target, s.turn))) heading = s.turn;
+          const next = neighbor(target, heading);
+          if (!open(round, next)) break;
+          target = next;
+        }
+      }
+    }
+    return chooseRoute(round, robot.from, target, occupied, robot.last);
+  }
+
+  advance(ms: number, current: () => Round, arrive: (direction: Direction) => void, bump: () => void) {
+    if (this.paused) return;
+    this.remainder += ms;
+    while (this.remainder >= stepMs) {
+      this.remainder -= stepMs;
+      const before = current();
+      if (before.status === 'complete') break;
+      const oldPlayer = this.player;
+      this.walk(before, arrive);
+      const round = this.round = current();
+      this.player = this.playerPosition(round);
+      if (round.status === 'complete' || (round !== before && round.status === 'restarted')) break;
+      const state = this.state;
+      state.grace = Math.max(0, state.grace - stepMs);
+      let hit = false;
+      state.enemies.forEach((robot, i) => {
+        if (sameTile(robot.from, robot.to)) robot.to = this.route(round, robot, i);
+        if (sameTile(robot.from, robot.to)) {
+          if (!state.grace && !protectedTile(this.player) && contact(oldPlayer, this.player, robot.from, robot.from)) hit = true;
+          return;
+        }
+        const duration = this.robotDurations[i];
+        robot.elapsed += stepMs;
+        const old = this.robots[i];
+        const position = interpolate(robot.from, robot.to, Math.min(1, robot.elapsed / duration));
+        this.robots[i] = position;
+        if (!state.grace && !protectedTile(this.player) && contact(oldPlayer, this.player, old, position)) hit = true;
+        if (robot.elapsed >= duration) {
+          robot.last = robot.from;
+          robot.from = robot.to;
+          robot.elapsed = 0;
+        }
+      });
+      if (hit) {
+        this.clear();
+        state.edge = undefined;
+        state.elapsed = 0;
+        state.reversing = false;
+        state.grace = 1800;
+        bump();
+        this.round = current();
+        this.player = this.round.player;
+      }
+    }
+  }
 }

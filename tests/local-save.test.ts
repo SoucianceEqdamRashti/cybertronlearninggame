@@ -1,8 +1,9 @@
+import { Motion } from '../src/movement';
 import { expect, it } from 'vitest';
 import { AlphabetHuntPractice } from '../src/alphabet-hunt';
 import { Campaign } from '../src/campaign';
 import { decodeSave } from '../src/local-save';
-import { advancePatrol, createRound, exitTile } from '../src/maze';
+import { createRound, exitTile } from '../src/maze';
 
 function reviewSave() {
   const practice = new AlphabetHuntPractice();
@@ -17,7 +18,7 @@ function reviewSave() {
     version: 1, playStyle: 'arcade', roundNumber: 2, patrolRemainingMs: 125,
     practice: practice.checkpoint(),
     round: { player: { x: 2, y: 1 }, patrolStep: 1, wrongPickups: 1, status: 'playing' },
-    expected: { ...advancePatrol(startingRound), player: { x: 2, y: 1 }, wrongPickups: 1 },
+    expected: { ...startingRound, patrolStep: 1, player: { x: 2, y: 1 }, wrongPickups: 1 },
   };
 }
 
@@ -27,7 +28,7 @@ it('reconstructs the seeded maze and a review in the saved language', () => {
   if (typeof loaded === 'string') throw new Error(loaded);
 
   expect(loaded.round).toEqual(expected);
-  expect(loaded.patrolRemainingMs).toBe(125);
+  expect(loaded.round.patrolStep).toBe(1);
   expect(loaded.audio).toEqual({ speech: 100, effects: 100 });
   expect(loaded.practice.checkpoint()).toEqual(save.practice);
   loaded.practice.completeExercise();
@@ -52,7 +53,7 @@ it('reconstructs a finished round without restoring its collected cube or awardi
 it('rejects invalid snapshots and preserves unfamiliar versions for the matching release', () => {
   const { expected, ...save } = reviewSave();
   expect(decodeSave('{')).toBe('invalid');
-  expect(decodeSave(JSON.stringify({ ...save, version: 5 }))).toBe('unsupported');
+  expect(decodeSave(JSON.stringify({ ...save, version: 6 }))).toBe('unsupported');
   expect(decodeSave(JSON.stringify({ ...save, round: { ...save.round, player: { x: 0, y: 0 } } }))).toBe('invalid');
   expect(decodeSave(JSON.stringify({ ...save, round: { ...save.round, patrolStep: 99 } }))).toBe('invalid');
   expect(decodeSave(JSON.stringify({ ...save, round: { ...save.round, wrongPickups: 5 } }))).toBe('invalid');
@@ -98,4 +99,24 @@ it('keeps both version 2 audio levels, including zero, and validates damaged vol
   expect(decodeSave(JSON.stringify({ ...versionTwo, audio: { speech: -5, effects: 35 } }))).toBe('invalid');
   expect(decodeSave(JSON.stringify({ ...versionTwo, audio: { speech: 0, effects: 101 } }))).toBe('invalid');
   expect(decodeSave(JSON.stringify({ ...versionTwo, audio: { speech: 33, effects: 35 } }))).toBe('invalid');
+});
+
+it('restores a mid-turn Arcade checkpoint and rejects an edge through a wall', () => {
+  const { expected, ...save } = reviewSave();
+  const motion = new Motion(expected);
+  motion.tap('right');
+  motion.advance(35, () => expected, () => {}, () => {});
+  motion.tap('down');
+  const snapshot = {
+    ...save, version: 5, tutorialComplete: true, audio: { speech: 100, effects: 100 },
+    round: { ...save.round, hunters: expected.hunters }, motion: motion.checkpoint(),
+  };
+  const loaded = decodeSave(JSON.stringify(snapshot));
+  if (typeof loaded === 'string') throw new Error(loaded);
+  const resumed = new Motion(loaded.round, loaded.motion);
+  expect(resumed.player).toEqual(motion.player);
+  expect(resumed.robots).toEqual(motion.robots);
+  expect(resumed.checkpoint().turn).toBe('down');
+  snapshot.motion.edge = 'up';
+  expect(decodeSave(JSON.stringify(snapshot))).toBe('invalid');
 });
