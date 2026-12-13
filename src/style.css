@@ -384,3 +384,78 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   #choices:has(:nth-child(5)) { grid-template-columns: repeat(5,minmax(0,1fr)); }
   #continue { min-height: 48px; margin-bottom: 14px; }
 }
+
+/* The briefing and the strip share the same visual clue. */
+.guided .mission > div:first-child, .guided #speak { display: none; }
+.guided .mission { flex-direction: row; align-items: center; padding: 5px; gap: 5px; border-radius: 12px; }
+.guided #restart { font-size: .82rem; padding: 4px; max-width: 76px; }
+#indicator, #example, .slots, .cue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#indicator { flex: 1; gap: 10px; }
+#indicator[hidden] { display: none; }
+#replay, #ready { border-radius: 14px; background: #64f3da; color: #0e2741; border: 2px solid #bcfff7; }
+#replay { font-size: 1.65rem; padding: 5px 9px; }
+#briefing:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(6px, 1.5vh, 18px);
+  background: radial-gradient(ellipse at center, #121b42 20%, #090d28ed 60%, #090d2888);
+}
+#projection, #victory { position: relative; margin: auto; width: clamp(56px, 14vmin, 124px); }
+#projection::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0 3px, #13295266 3px 5px);
+  border-bottom: 4px solid #6afff8;
+  border-radius: 50%;
+}
+#projection canvas, #victory canvas { width: 100%; image-rendering: pixelated; filter: drop-shadow(0 0 10px #54e6ff); }
+#ready { min-width: 156px; min-height: 52px; font-size: 1.45rem; box-shadow: 0 5px #198a93; }
+.cue, .slots b { font: 900 1.25rem system-ui; }
+.cue img { width: 46px; image-rendering: pixelated; }
+#example .cue img { width: clamp(50px, 12vmin, 96px); }
+#example { gap: 14px; max-width: 96%; }
+#example .target { width: 60px; height: 60px; font-size: 2.4rem; }
+.target, .slots b, .energy i {
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 34px;
+  border: 2px solid #948bd0;
+  background: #14142e;
+  border-radius: 7px;
+}
+.target, .slots .lit, .energy i {
+  color: #06193c;
+  background: linear-gradient(135deg,#d7ffff,#55e8ff 60%,#4397fa);
+  border-color: #9cffff;
+  box-shadow: 0 0 12px #4cdfff88;
+}
+.energy { max-width: 118px; }
+.energy i { min-width: 18px; height: 18px; border-radius: 4px; transform: skewY(-8deg); }
+#example .energy i { min-width: 24px; height: 24px; }
+.guided .result { gap: 6px; }
+.guided .result strong { font-size: 1.2rem; }
+.guided #victory { width: clamp(44px, 12vmin, 100px); }
+@keyframes materialize {
+  from { opacity: 0; transform: translateY(10px) scaleY(.1); }
+  65% { transform: translateY(-6px) scaleY(1.08); }
+}
+@keyframes cheer {
+  30% { transform: translateY(-14px) rotate(-12deg); }
+  70% { transform: translateY(-8px) rotate(12deg); }
+}
+@keyframes charge { 45% { transform: scale(1.24); box-shadow: 0 0 24px #fff; } }
+:root[data-reduce-motion=false] #projection canvas { animation: materialize .6s ease-out; }
+:root[data-reduce-motion=false] #victory canvas { animation: cheer .64s 2; }
+:root[data-reduce-motion=false] .pulse { animation: charge .32s ease-out; }
+.gate { color: #83efac; }

@@ -118,12 +118,20 @@
             <button id="reveal-clue" type="button" hidden>Show written clue</button>
             <p id="level-progress" hidden></p>
           </div>
+          <div id="indicator" hidden></div>
+          <button id="replay" hidden>🔊</button>
           <button id="restart" type="button">New round</button>
         </section>
         <div class="board-viewport">
           <div class="board">
             <div id="maze" role="img" aria-label="Maze with your character and energy cubes"></div>
+            <section id="briefing" hidden>
+              <div id="projection"></div>
+              <div id="example"></div>
+              <button id="ready"></button>
+            </section>
             <div id="result" class="result" hidden>
+              <div id="victory" hidden></div>
               <strong id="completion">Market powered!</strong>
               <p id="round-score" hidden></p>
               <button id="again" type="button">Play again</button>

@@ -15,6 +15,7 @@ type SaveCheckpoint = Readonly<{
   playStyle: PlayStyle;
   speed: Speed;
   audio: AudioLevels;
+  briefing?: boolean;
   tutorialComplete: boolean;
   campaign: CampaignCheckpoint;
   roundNumber: number;
@@ -125,7 +126,7 @@ export function decodeSave(raw: string): RestoredGame | 'invalid' | 'unsupported
   if (!round) return 'invalid';
   const motion = value.version === version ? value.motion as MotionSave : undefined;
   if (value.version === version && (!motion || !validMotion(round, motion))) return 'invalid';
-  return { playStyle, speed: parseSpeed(value.speed), audio, tutorialComplete, campaign, roundNumber, motion, practice, startingRound, round };
+  return { briefing: value.briefing === true, playStyle, speed: parseSpeed(value.speed), audio, tutorialComplete, campaign, roundNumber, motion, practice, startingRound, round };
 }
 
 export function openLocalSave() {

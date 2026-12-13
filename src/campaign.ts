@@ -58,7 +58,7 @@ export function parseCampaign(value: unknown, language: Language): CampaignCheck
     || !cleared.every(id => worldAvailable(id, cleared)) || !worldAvailable(world, cleared)
     || !avatarAvailable(avatar, cleared) || !formAvailable(form, cleared)) return;
 
-  if (value.guided !== undefined && typeof value.guided !== 'boolean') return;
+  if (value.guided !== undefined && (typeof value.guided !== 'boolean' || !districtPlay)) return;
   const normalized: CampaignCheckpoint['courses'] = {};
   for (const [key, state] of Object.entries(courses)) {
     // Locale tags contain a hyphen, so split the key at its separator first.

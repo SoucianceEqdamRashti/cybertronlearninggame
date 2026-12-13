@@ -361,6 +361,7 @@ for (const touch of [false, true]) {
       await select(touch ? '#welcome [lang="sv-SE"]' : '#welcome [lang="en-GB"]');
       await select('#choices button');
       await select('#choices button');
+      await select('#ready');
       let round = createRound(0, buildExercise(['B'], () => ['B', 'C', 'D', 'E']), 'relaxed', 'neon', 'slow');
       for (const tile of [round.cubes.find(cube => cube.letter === 'B')!.tile, exitTile]) {
         for (const direction of routeTo(round, tile)) {
@@ -371,12 +372,18 @@ for (const touch of [false, true]) {
         }
         if (tile !== exitTile) {
           await expect(page.locator('#objective')).toContainText(touch ? 'porten' : 'gate');
-          await select('#speak');
+          await expect(page.locator('#briefing')).toBeHidden();
+          await expect(page.locator('#indicator .lit')).toHaveText('B');
+          await select('#replay');
           await expect(page.locator('#prompt-audio')).toHaveAttribute('src', touch ? /sv-se-gate/ : /en-gb-gate/);
         }
       }
+      await expect(page.locator('#victory canvas')).toBeVisible();
       await select('#again');
-      await expect(page.locator('#word-slots')).toHaveText(touch ? 'K A T T' : 'C A T');
+      await expect(page.locator('#victory')).toBeHidden();
+      await expect(page.locator('#example img')).toBeVisible();
+      await expect(page.locator('#example b')).toHaveCount(touch ? 4 : 3);
+      await expect(page.locator('#example .slots')).toHaveText('');
       await expect(page.locator('#game-options option[value="transit"]')).toHaveJSProperty('disabled', false);
       await expect(page.locator('#game-options option[value="garden"]')).toHaveJSProperty('disabled', true);
     });

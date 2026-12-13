@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { selectExercise } from '../src/alphabet-hunt';
 import { createRound, move } from '../src/maze';
-import { Motion, contact, chooseRoute } from '../src/movement';
+import { Motion, contact, chooseRoute, validMotion } from '../src/movement';
 import { worldIds } from '../src/worlds';
 
 function game(arcade = false) {
@@ -112,4 +112,25 @@ it('protects initial overlap and grants fresh grace on contact', () => {
   expect(motion.checkpoint().grace).toBe(1800);
   tick(100);
   expect(hits).toBe(1);
+});
+
+it.each([['normal', 120, 0.6], ['fast', 40, 0.5], ['veryFast', 80, 0.5]] as const)(
+  'paces pursuit at %s relative to player tile time', (speed, ms, fraction) => {
+    const round = createRound(0, selectExercise('en-GB', 0), 'arcade', 'neon', speed);
+    const motion = new Motion(round);
+    const start = motion.robots[1];
+    motion.advance(ms, () => round, () => {}, () => {});
+    const end = motion.robots[1];
+    motion.advance(5, () => round, () => {}, () => {});
+    const saved = motion.checkpoint();
+    expect(validMotion(round, saved)).toBe(true);
+    expect(new Motion(round, saved).robots).toEqual(motion.robots);
+    expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeCloseTo(fraction, 5);
+  });
+
+it('keeps the last slow-speed step when 100 ms spans uneven frames', () => {
+  const { motion, advance } = game(true);
+  motion.tap('down');
+  for (const ms of [2, 16, 16, 16, 16, 16, 16, 2]) advance(ms * 0.3);
+  expect(motion.checkpoint().elapsed).toBe(30);
 });
