@@ -1,6 +1,6 @@
 import type { Direction, PlayStyle } from './maze';
 
-const stepIntervalMs: Record<PlayStyle, number> = { relaxed: 150, arcade: 80 };
+export const stepIntervalMs: Record<PlayStyle, number> = { relaxed: 150, arcade: 80 };
 
 export function createMovementPacer(playStyle: () => PlayStyle, move: (direction: Direction) => boolean) {
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -237,7 +237,7 @@ test('plays music in a district, ducks it under speech, and saves its own mute s
   await expect(page.locator('#music-volume')).toHaveValue('0');
 });
 
-test('keeps the maze playable in the Canvas rendering fallback', async ({ page }) => {
+async function forceCanvas(page: Page) {
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (kind: string, ...args: unknown[]) {
@@ -245,6 +245,10 @@ test('keeps the maze playable in the Canvas rendering fallback', async ({ page }
       return Reflect.apply(getContext, this, [kind, ...args]);
     } as typeof getContext;
   });
+}
+
+test('keeps the maze playable in the Canvas rendering fallback', async ({ page }) => {
+  await forceCanvas(page);
   await open(page);
   await choose(page, /Number Mission/);
   expect(await page.locator('#maze canvas').evaluate((canvas: HTMLCanvasElement) => Boolean(canvas.getContext('2d')))).toBe(true);
@@ -253,6 +257,32 @@ test('keeps the maze playable in the Canvas rendering fallback', async ({ page }
   const openGate = await walk(page, start, target.tile);
   await walk(page, openGate, exitTile);
   await expect(page.getByText('Market powered!')).toBeVisible();
+});
+
+test('renders the player between tile centers during a keyboard step', async ({ page }) => {
+  await forceCanvas(page);
+  await open(page);
+  const canvas = page.locator('#maze canvas');
+  const heroLeft = () => canvas.evaluate((surface: HTMLCanvasElement) => {
+    const region = surface.getContext('2d')!.getImageData(32, 32, 64, 32);
+    let left = region.width;
+    for (let i = 0; i < region.data.length; i += 4) {
+      if (region.data[i] === 0x54 && region.data[i + 1] === 0xe6 && region.data[i + 2] === 0xff) {
+        left = Math.min(left, i / 4 % region.width);
+      }
+    }
+    return left;
+  });
+  await page.clock.runFor(40);
+  const start = await heroLeft();
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(80);
+  const during = await heroLeft();
+  await page.clock.runFor(120);
+  const finish = await heroLeft();
+  expect(finish - start).toBe(32);
+  expect(during).toBeGreaterThan(start);
+  expect(during).toBeLessThan(finish);
 });
 
 test('moves touch controls beside the maze in a landscape phone viewport', async ({ page }) => {
@@ -265,22 +295,43 @@ test('moves touch controls beside the maze in a landscape phone viewport', async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(740);
 });
 
-test('gives most of a desktop viewport to the maze and puts controls on the left', async ({ page }) => {
+test('gives the expanded maze room on desktop and makes the objective prominent', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await open(page);
   await page.locator('#language').selectOption('sv-SE');
   await page.locator('#start-level').click();
-  for (const [width, minimumBoardWidth] of [[1100, 826], [1440, 1000]]) {
+  for (const [width, minimumBoardWidth] of [[1100, 810], [1440, 1060], [1920, 1490]]) {
     await page.setViewportSize({ width, height: 900 });
     const board = (await page.locator('.board').boundingBox())!;
     const menu = (await page.locator('#game-menu').boundingBox())!;
     const controls = (await page.locator('#directions').boundingBox())!;
     expect(board.width).toBeGreaterThanOrEqual(minimumBoardWidth);
-    expect(board.y + board.height).toBeLessThanOrEqual(900);
+    expect(board.height).toBeGreaterThan(minimumBoardWidth * 0.72);
     expect(menu.x + menu.width).toBeLessThan(board.x);
     expect(controls.x + controls.width).toBeLessThan(board.x);
     expect(controls.y + controls.height).toBeLessThanOrEqual(900);
   }
+  const objective = page.locator('#objective');
+  await expect(objective).toHaveCSS('font-weight', '850');
+  expect(await objective.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(48);
+});
+
+test('follows keyboard play into the southern extension and keeps the finish button visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await open(page);
+  await choose(page, /Number Mission/);
+  const start = createRound(0, buildExercise(['1'], () => ['1', '2', '3']));
+  const target = start.cubes.find(cube => cube.letter === '1')!.tile;
+  const openGate = await walk(page, start, target);
+  const nearExit = await walk(page, openGate, { x: exitTile.x - 1, y: exitTile.y });
+  await page.clock.runFor(stepDelay * 2);
+  const viewport = page.locator('.board-viewport');
+  await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect(page.locator('#objective')).toBeInViewport();
+  await walk(page, nearExit, exitTile);
+  await expect(page.getByRole('button', { name: 'Play again' })).toBeFocused();
+  await page.clock.runFor(stepDelay * 2);
+  await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
 });
 
 test('starts with three new performers available and restores the chosen performer', async ({ page }) => {

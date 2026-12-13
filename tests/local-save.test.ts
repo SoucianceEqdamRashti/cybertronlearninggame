@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { AlphabetHuntPractice } from '../src/alphabet-hunt';
+import { Campaign } from '../src/campaign';
 import { decodeSave } from '../src/local-save';
-import { advancePatrol, createRound } from '../src/maze';
+import { advancePatrol, createRound, exitTile } from '../src/maze';
 
 function reviewSave() {
   const practice = new AlphabetHuntPractice();
@@ -51,11 +52,40 @@ it('reconstructs a finished round without restoring its collected cube or awardi
 it('rejects invalid snapshots and preserves unfamiliar versions for the matching release', () => {
   const { expected, ...save } = reviewSave();
   expect(decodeSave('{')).toBe('invalid');
-  expect(decodeSave(JSON.stringify({ ...save, version: 4 }))).toBe('unsupported');
+  expect(decodeSave(JSON.stringify({ ...save, version: 5 }))).toBe('unsupported');
   expect(decodeSave(JSON.stringify({ ...save, round: { ...save.round, player: { x: 0, y: 0 } } }))).toBe('invalid');
   expect(decodeSave(JSON.stringify({ ...save, round: { ...save.round, patrolStep: 99 } }))).toBe('invalid');
   expect(decodeSave(JSON.stringify({ ...save, round: { ...save.round, wrongPickups: 5 } }))).toBe('invalid');
   expect(decodeSave(JSON.stringify({ ...save, practice: { ...save.practice, pending: { 'en-GB': ['Å'], 'sv-SE': [] } } }))).toBe('invalid');
+});
+
+it('preserves a completed version 3 district and moves its checkpoint to the expanded exit', () => {
+  const practice = new AlphabetHuntPractice();
+  const campaign = new Campaign();
+  campaign.state.mode = 'numbers';
+  campaign.state.districtPlay = true;
+  campaign.state.cleared = ['neon'];
+  campaign.state.score = 35;
+  const saved = decodeSave(JSON.stringify({
+    version: 3, playStyle: 'relaxed', roundNumber: 0, patrolRemainingMs: 650, tutorialComplete: true,
+    audio: { speech: 100, effects: 100 }, practice: practice.checkpoint(), campaign: campaign.state,
+    round: { player: { x: 10, y: 6 }, patrolStep: null, wrongPickups: 0, status: 'complete', stage: 1 },
+  }));
+  if (typeof saved === 'string') throw new Error(saved);
+  expect(saved.round).toMatchObject({ player: exitTile, status: 'complete', hunters: [] });
+  expect(saved.campaign.state.score).toBe(35);
+  expect(saved.tutorialComplete).toBe(true);
+});
+
+it('restores a version 4 checkpoint in the extension with both pursuing robots', () => {
+  const { expected: _expected, ...save } = reviewSave();
+  const newer = {
+    ...save, version: 4, tutorialComplete: true, audio: { speech: 100, effects: 100 },
+    round: { ...save.round, player: { x: 15, y: 12 }, hunters: [{ x: 16, y: 5 }, { x: 10, y: 12 }] },
+  };
+  const loaded = decodeSave(JSON.stringify(newer));
+  if (typeof loaded === 'string') throw new Error(loaded);
+  expect(loaded.round).toMatchObject(newer.round);
 });
 
 it('keeps both version 2 audio levels, including zero, and validates damaged volumes', () => {

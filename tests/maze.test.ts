@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { selectExercise } from '../src/alphabet-hunt';
-import { advancePatrol, createRound, directions, maze, move, patrolTile, type Tile } from '../src/maze';
+import { advancePatrol, createRound, directions, exitTile, maze, move, patrolTile, restoreRound, type Tile } from '../src/maze';
+import { worldIds, worlds } from '../src/worlds';
 
 const firstExercise = selectExercise('en-GB', 0);
 
@@ -119,6 +120,44 @@ describe('Alphabet Hunt', () => {
     expect(bumped).toMatchObject({ status: 'bumped', player: start.player, wrongPickups: 4 });
     const besideWrongCube = { ...bumped, player: { x: 6, y: 3 } };
     expect(move(besideWrongCube, 'right')).toEqual({ ...start, status: 'restarted' });
+  });
+
+  it.each(worldIds)('has a connected 19 by 14 district with routes east and south in %s', world => {
+    const grid = worlds[world].grid;
+    expect(grid).toHaveLength(14);
+    expect(grid.every(row => row.length === 19)).toBe(true);
+    const round = createRound(0, firstExercise, 'relaxed', world);
+    const pending = [round.player];
+    const reached = new Set([tileKey(round.player)]);
+    for (const tile of pending) {
+      for (const direction of directions) {
+        const next = move({ ...round, player: tile, cubes: [] }, direction).player;
+        if (reached.has(tileKey(next))) continue;
+        reached.add(tileKey(next));
+        pending.push(next);
+      }
+    }
+    expect(reached.size).toBe(grid.join('').replaceAll('#', '').length);
+    expect(reached.has(tileKey(exitTile))).toBe(true);
+    expect(reached.has('17,1')).toBe(true);
+    expect(reached.has('1,12')).toBe(true);
+  });
+
+  it('sends two distinct hunters through open corridors and restores their positions', () => {
+    const start = createRound(0, firstExercise, 'arcade');
+    const target = { x: 15, y: 7 };
+    const chasing = advancePatrol({ ...start, player: target });
+    expect(chasing.hunters).toHaveLength(2);
+    expect(new Set(chasing.hunters.map(tileKey)).size).toBe(2);
+    chasing.hunters.forEach((hunter, index) => {
+      const previous = start.hunters[index];
+      expect(Math.abs(hunter.x - previous.x) + Math.abs(hunter.y - previous.y)).toBe(1);
+      expect(maze[hunter.y][hunter.x]).toBe('.');
+    });
+    expect(restoreRound(start, chasing)?.hunters).toEqual(chasing.hunters);
+    expect(createRound(0, firstExercise).hunters).toEqual([]);
+    const collision = advancePatrol({ ...chasing, player: start.hunters[0] });
+    expect(collision).toMatchObject({ player: start.player, status: 'bumped' });
   });
 
   it('counts a coincident wrong pickup once and lets a coincident correct pickup complete the round', () => {
