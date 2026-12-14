@@ -21,7 +21,6 @@
         </div>
         <div class="brand">CYBERTRON</div>
         <h1 id="question" tabindex="-1"></h1>
-        <button id="continue" hidden></button>
         <div id="choices"></div>
       </div>
     </section>
@@ -34,123 +33,85 @@
     </dialog>
     <main hidden>
       <header class="heading">
+        <button id="home" type="button">←</button>
         <p id="district">Neon Market</p>
-        <h1>Cybertron</h1>
-      </header>
-      <div class="control-panel">
-        <div class="game-settings">
-          <details id="game-menu" class="game-menu">
-            <summary id="game-menu-label">Choose a level</summary>
-            <div class="mode-cards" id="mode-cards"></div>
-            <div class="game-options" id="game-options"></div>
-            <p id="campaign-progress" class="campaign-progress"></p>
-            <p id="offline-status" class="campaign-progress" role="status"></p>
-            <button id="apply-update" type="button" hidden>Apply update</button>
-            <button id="start-level" type="button">Start level</button>
-          </details>
-          <div class="prompt-controls">
-            <button id="home"></button>
-            <button id="speak" type="button">Hear the letter</button>
-            <button id="pause" type="button">Pause</button>
-            <label for="language">
-              <span id="language-label">Language</span>
-              <select id="language">
-                <option value="en-GB" lang="en-GB">English</option>
-                <option value="sv-SE" lang="sv-SE">Svenska</option>
-              </select>
-            </label>
-            <label for="play-style">
-              <span id="play-style-label">Play style</span>
-              <select id="play-style">
-                <option value="relaxed">Relaxed</option>
-                <option value="arcade">Arcade</option>
-              </select>
-            </label>
-            <label for="speed">
-              <span id="speed-label">Movement speed</span>
-              <select id="speed">
-                <option value="slow">Slow</option>
-                <option value="normal" selected>Normal</option>
-                <option value="fast">Fast</option>
-                <option value="veryFast">Very fast</option>
-              </select>
-            </label>
-          </div>
-          <details class="audio-settings">
-            <summary id="audio-settings-label">Audio settings</summary>
-            <label for="speech-volume">
-              <span id="speech-volume-label">Spoken clues</span>
-              <input id="speech-volume" type="range" min="0" max="100" step="5" value="100">
-            </label>
-            <label for="effects-volume">
-              <span id="effects-volume-label">Sound effects</span>
-              <input id="effects-volume" type="range" min="0" max="100" step="5" value="100">
-            </label>
-            <label for="music-volume">
-              <span id="music-volume-label">Music</span>
-              <input id="music-volume" type="range" min="0" max="100" step="5" value="35">
-            </label>
-          </details>
-          <audio id="prompt-audio" preload="none"></audio>
-          <audio id="wrong-pickup-audio" preload="none"></audio>
-          <audio id="music-audio" preload="none" loop></audio>
-          <p id="audio-status" role="status"></p>
-          <p id="save-status" role="status"></p>
-          <section id="tutorial" class="tutorial" aria-labelledby="tutorial-title" hidden>
-            <div>
-              <h2 id="tutorial-title"></h2>
-              <p id="tutorial-instruction" aria-live="polite"></p>
+        <details id="settings">
+          <summary id="settings-label">⚙️</summary>
+          <div class="game-settings">
+            <div class="round-actions">
+              <button id="pause" type="button">Pause</button>
+              <button id="restart" type="button">Restart</button>
             </div>
-            <button id="hear-move" hidden>🔊</button>
-            <button id="tutorial-skip" type="button"></button>
-          </section>
-        </div>
-        <footer>
-          <p id="status" role="status">Use the arrow keys, direction buttons or swipe on the maze to move.</p>
-          <div id="directions" class="directions" aria-label="Movement controls" role="group">
-            <button type="button" class="up" data-direction="up" aria-label="Move up">↑</button>
-            <button type="button" class="left" data-direction="left" aria-label="Move left">←</button>
-            <button type="button" class="down" data-direction="down" aria-label="Move down">↓</button>
-            <button type="button" class="right" data-direction="right" aria-label="Move right">→</button>
+            <details id="game-menu" class="game-menu">
+              <summary id="game-menu-label">Choose a level</summary>
+              <div class="mode-cards" id="mode-cards"></div>
+              <div class="game-options" id="game-options"></div>
+              <p id="campaign-progress" class="campaign-progress"></p>
+              <p id="offline-status" class="campaign-progress" role="status"></p>
+              <button id="apply-update" type="button" hidden>Apply update</button>
+              <button id="start-level" type="button">Start level</button>
+            </details>
+            <details class="audio-settings">
+              <summary id="audio-settings-label">Audio settings</summary>
+              <label for="speech-volume">
+                <span id="speech-volume-label">Spoken clues</span>
+                <input id="speech-volume" type="range" min="0" max="100" step="5" value="100">
+              </label>
+              <label for="effects-volume">
+                <span id="effects-volume-label">Sound effects</span>
+                <input id="effects-volume" type="range" min="0" max="100" step="5" value="100">
+              </label>
+              <label for="music-volume">
+                <span id="music-volume-label">Music</span>
+                <input id="music-volume" type="range" min="0" max="100" step="5" value="35">
+              </label>
+            </details>
           </div>
-        </footer>
-      </div>
+        </details>
+      </header>
+      <audio id="prompt-audio" preload="none"></audio>
+      <audio id="wrong-pickup-audio" preload="none"></audio>
+      <audio id="music-audio" preload="none" loop></audio>
       <div class="board-panel">
         <section class="mission" aria-labelledby="mission-title">
-          <div>
-            <h2 id="mission-title">Alphabet Hunt</h2>
-            <p id="objective"></p>
-            <div id="lesson-visual" class="lesson-visual" hidden></div>
-            <p id="word-slots" class="word-slots" hidden></p>
-            <button id="reveal-clue" type="button" hidden>Show written clue</button>
-            <p id="level-progress" hidden></p>
+          <h2 id="mission-title" class="spoken-only">Alphabet Hunt</h2>
+          <div id="indicator">
+            <button id="replay" type="button"></button>
+            <div id="clue-progress"></div>
           </div>
-          <div id="indicator" hidden></div>
-          <button id="replay" hidden>🔊</button>
-          <button id="restart" type="button">New round</button>
+          <p id="audio-status" role="status"></p>
+          <p id="status" class="spoken-only" role="status"></p>
         </section>
         <div class="board-viewport">
           <div class="board">
             <div id="maze" role="img" aria-label="Maze with your character and energy cubes"></div>
             <div id="player-feedback" aria-hidden="true" hidden></div>
             <section id="briefing" hidden>
-              <div class="commander">
-                <div id="projection"></div>
-                <button id="brief-replay"></button>
+              <div id="projection"></div>
+              <div id="example">
+                <button id="brief-replay" type="button"></button>
+                <div id="example-details"></div>
               </div>
-              <div id="example"></div>
-              <button id="ready"></button>
+              <button id="ready" type="button"></button>
             </section>
             <div id="result" class="result" hidden>
               <div id="victory" hidden></div>
               <strong id="completion">Market powered!</strong>
-              <p id="round-score" hidden></p>
+              <p id="round-score"></p>
               <button id="again" type="button">Play again</button>
-              <button id="back-to-menu" type="button" hidden>Choose a level</button>
+              <button id="back-to-menu" type="button">Choose a level</button>
             </div>
           </div>
         </div>
       </div>
+      <footer>
+        <div id="directions" class="directions" aria-label="Movement controls" role="group">
+          <button type="button" class="up" data-direction="up" aria-label="Move up">↑</button>
+          <button type="button" class="left" data-direction="left" aria-label="Move left">←</button>
+          <button type="button" class="down" data-direction="down" aria-label="Move down">↓</button>
+          <button type="button" class="right" data-direction="right" aria-label="Move right">→</button>
+        </div>
+      </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

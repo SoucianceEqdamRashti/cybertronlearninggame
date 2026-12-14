@@ -1,4 +1,4 @@
-import { openClassic } from './start';
+import { chooseLesson, openGame, openLearning } from './start';
 import { expect, test } from '@playwright/test';
 
 for (const { name, width, height, language } of [
@@ -9,13 +9,9 @@ for (const { name, width, height, language } of [
     test.skip(process.platform !== 'win32' || process.env.PLAYWRIGHT_CHANNEL !== 'msedge', 'Visual baselines use Edge on Windows');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height });
-    await openClassic(page);
+    await openGame(page, language);
     await expect(page.locator('#maze canvas')).toBeVisible();
-    await page.locator('#language').selectOption(language);
-    if (await page.locator('#game-menu').getAttribute('open') === null) await page.locator('#game-menu summary').click();
-    // Classic saves predate the system motion preference.
-    await page.locator('#game-options input[type=checkbox]').check();
-    await page.locator('.control-panel').evaluate(panel => panel.scrollTop = 0);
+    await openLearning(page);
     // The test context blocks service workers. Offline status is verified separately.
     await expect(page.locator('#game-menu')).toHaveScreenshot(`menu-${name}.png`, {
       mask: [page.locator('#offline-status')], maskColor: '#211a37',
@@ -23,13 +19,12 @@ for (const { name, width, height, language } of [
     if (name === 'desktop') await page.getByRole('combobox', { name: 'Character', exact: true }).selectOption('echo');
     await page.getByRole('radio', { name: language === 'en-GB' ? /Word Builder/ : /Ordbygge/ }).check();
     await page.locator('#start-level').click();
-    await expect(page.locator('#lesson-visual img')).toBeVisible();
-    await expect(page.locator('.board')).toHaveScreenshot(`maze-${name}.png`);
+    await page.locator('#ready').click();
+    await expect(page.locator('#replay')).toHaveText('🐱');
+    await expect(page.locator('main')).toHaveScreenshot(`maze-${name}.png`);
     await expect(page.locator('.mission')).toHaveScreenshot(`word-clue-${name}.png`);
-    await page.locator('#game-menu summary').click();
-    await page.getByRole('radio', { name: language === 'en-GB' ? /Number Mission/ : /Taluppdrag/ }).check();
-    await page.locator('#start-level').click();
-    await expect(page.locator('#lesson-visual i')).toHaveCount(1);
+    await chooseLesson(page, language === 'en-GB' ? /Number Mission/ : /Taluppdrag/);
+    await expect(page.locator('#replay .energy span')).toHaveCount(1);
     await expect(page.locator('.mission')).toHaveScreenshot(`number-clue-${name}.png`);
   });
 }

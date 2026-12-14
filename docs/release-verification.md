@@ -2,9 +2,9 @@
 
 ## Play-throughs
 
-The Playwright campaign exercises cover an introductory round, English CAT, Swedish KATT with a reload between repeated-letter stages, English and Swedish counting, addition, the lowercase and initial-sound tracks, whole-word practice, all district unlocks, and both repair robot forms. The offline exercises reopen the production build with networking disabled after a successful cache fill, replay both voice packs, and verify earned unlocks survive reload and a language change. They also verify that a failed download blocks offline readiness and an older tab can still play its original audio after an update.
+The Playwright campaign exercises cover an introductory round, English CAT, Swedish KATT, counting and addition in both languages, lowercase and initial-sound tracks, whole-word practice, and district and repair robot unlocks for the current visit. The offline exercises start fresh with networking disabled after a successful cache fill and replay both voice packs. They also verify that a failed download blocks offline readiness and an older tab can still play its original audio after an update.
 
-## Release candidate
+## Previous release candidate
 
 Build `7e99b0661746915faa43` is available in `dist/` and in the ignored local archive `.local/release/cybertron-learning-quest-7e99b0661746915faa43.zip`. All 216 archived files match `dist/`. The archive SHA-256 is `23A9970A1D00E676196139D89286ACAD64BAD10A40499F4A64F61E8CBB218EEA`.
 
@@ -23,7 +23,7 @@ The build evidence above was collected locally. The GitHub Pages workflow record
 | English and Swedish speech | A fluent listener for each language confirms vocabulary, every letter-name recording, example-word pronunciation and initial-sound prompts. Pay special attention to Swedish W, Å, Ä, Ö and KATT. Confirm the pictures match the spoken labels and the number prompts match the arithmetic. |
 | Android Chrome on a physical phone | Complete a touch and swipe round. Rotate while playing, check layout and focus targets, replay a clue after backgrounding, and verify offline cold open. Record phone, OS, and browser versions. |
 | Safari on iPhone and iPad | Verify first-gesture audio, rapid replay, independent speech/effects/music volume and ducking, swipe cancellation and pinch, portrait and landscape, safe areas, rendering performance, and offline cold open. Record device and Safari versions. |
-| Branded desktop Chrome and Safari | Verify the three mode cards, keyboard play, audio, restore, and offline update prompts. Automated Chromium and WebKit are engine checks. |
+| Branded desktop Chrome and Safari | Verify the three mode cards, keyboard play, audio across tab switches, fresh sessions, and offline update prompts. Automated Chromium and WebKit are engine checks. |
 | Startup on a physical phone | Measure first uncached visit and a returning visit until the maze responds to input. The Phaser-containing bundle is 1.65 MB before compression and 455 kB with gzip. It triggers Vite’s chunk-size warning. Use measured startup before deciding whether work is needed. |
 
 ## Local release checks

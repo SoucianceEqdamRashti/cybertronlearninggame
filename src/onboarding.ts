@@ -6,14 +6,14 @@ import { avatars, type Avatar } from './worlds';
 
 export const welcomeCopy = {
   'en-GB': {
-    difficulty: 'How hard?', character: 'Choose your hero', back: 'Back', resume: 'Continue',
+    difficulty: 'How hard?', character: 'Choose your hero', back: 'Back',
     levels: ['Easy', 'Normal', 'Difficult', 'Very Difficult'], listen: 'Listen', next: 'Next',
-    find: 'Find', move: 'Tap the arrows or swipe.', settings: 'Learning', gate: 'Go to the green gate ↘',
+    settings: 'Settings', learning: 'Learning',
   },
   'sv-SE': {
-    difficulty: 'Hur svårt?', character: 'Välj din hjälte', back: 'Tillbaka', resume: 'Fortsätt',
+    difficulty: 'Hur svårt?', character: 'Välj din hjälte', back: 'Tillbaka',
     levels: ['Lätt', 'Normal', 'Svår', 'Mycket svår'], listen: 'Lyssna', next: 'Nästa',
-    find: 'Hitta', move: 'Tryck på pilarna eller svep.', settings: 'Övningar', gate: 'Gå till den gröna porten ↘',
+    settings: 'Inställningar', learning: 'Övningar',
   },
 };
 
@@ -26,15 +26,15 @@ const flags = {
     <path stroke="#c8102e" stroke-width="7" d="M30 0v36M0 18h60"/>`,
 };
 
-const instructions = import.meta.glob<string>('./lesson-audio/*-{difficulty,character,resume,move,gate}.wav',
+const instructions = import.meta.glob<string>('./lesson-audio/*-{difficulty,character,gate}.wav',
   { eager: true, import: 'default', query: '?url' });
-export function instruction(language: Language, cue: 'difficulty' | 'character' | 'resume' | 'move' | 'gate') {
+export function instruction(language: Language, cue: 'difficulty' | 'character' | 'gate') {
   return instructions[`./lesson-audio/${language.toLowerCase()}-${cue}.wav`];
 }
 
 export type Choice = { speed: Speed; avatar: Avatar };
-export function onboarding(state: CampaignCheckpoint, returning: boolean,
-  start: (language: Language, choice?: Choice) => void, narrate: (source?: string) => void, speechEnabled: () => boolean,
+export function onboarding(state: CampaignCheckpoint,
+  start: (language: Language, choice: Choice) => void, narrate: (source?: string) => void, speechEnabled: () => boolean,
   confirmChoice: (language: Language, play: () => void) => void) {
   const panel = document.querySelector<HTMLElement>('#welcome')!;
   const game = document.querySelector('main')!;
@@ -42,15 +42,13 @@ export function onboarding(state: CampaignCheckpoint, returning: boolean,
   const choices = document.querySelector<HTMLElement>('#choices')!;
   const back = document.querySelector<HTMLButtonElement>('#previous')!;
   const listen = document.querySelector<HTMLButtonElement>('#listen')!;
-  const resume = document.querySelector<HTMLButtonElement>('#continue')!;
   let language: Language = 'en-GB';
   let speed: Speed = 'slow';
 
-  function play(choice?: Choice) {
+  function play(choice: Choice) {
     narrate();
     panel.hidden = true;
     game.hidden = false;
-    returning = true;
     start(language, choice);
   }
 
@@ -74,11 +72,8 @@ export function onboarding(state: CampaignCheckpoint, returning: boolean,
     listen.hidden = back.hidden || !speechEnabled();
     back.textContent = '← ' + copy.back;
     back.onclick = () => show(step === 'character' ? 'difficulty' : 'language');
-    resume.hidden = !returning || step !== 'difficulty';
-    resume.textContent = '▶ ' + copy.resume;
-    resume.onclick = () => play();
     listen.setAttribute('aria-label', copy.listen);
-    listen.onclick = () => narrate(instruction(language, step === 'character' ? step : returning ? 'resume' : 'difficulty'));
+    listen.onclick = () => narrate(instruction(language, step === 'character' ? step : 'difficulty'));
     if (step === 'language') {
       title.textContent = 'Språk / Language';
       for (const id of ['sv-SE', 'en-GB'] as const) {

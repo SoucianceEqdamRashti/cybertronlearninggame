@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Direction } from './maze';
-import { worlds, type Avatar, type Form, type WorldId } from './worlds';
+import type { Avatar, Form, WorldId } from './worlds';
 
 const ink = 0x14162f;
 const cream = 0xfff0cc;
@@ -87,10 +87,9 @@ function paintHero(paint: (color: number, x: number, y: number, width: number, h
   if (form === 'lumen') { paint(0xd7b1ff, -13, -2, 3, 7); paint(0xd7b1ff, 10, -2, 3, 7); }
 }
 
-export function drawBackdrop(graphics: Phaser.GameObjects.Graphics, world: WorldId, phase: number) {
+export function drawBackdrop(graphics: Phaser.GameObjects.Graphics, world: WorldId, grid: readonly string[], phase: number) {
   graphics.clear();
   const palette = { neon: 0x65e5ff, transit: 0xffb875, garden: 0xd4a0f4 };
-  const grid = worlds[world].grid;
   for (let tile = 1; tile < grid[0].length - 1; tile += 1) {
     const alpha = tile % 3 === phase % 3 ? 0.75 : 0.3;
     graphics.fillStyle(palette[world], alpha)
