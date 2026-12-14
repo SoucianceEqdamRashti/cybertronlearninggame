@@ -1,18 +1,18 @@
 export const alphabetLetters = { 'en-GB': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'sv-SE': 'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ' };
 
 export const words = [
-  { id: 'cat', 'en-GB': 'cat', 'sv-SE': 'katt' },
-  { id: 'sun', 'en-GB': 'sun', 'sv-SE': 'sol' },
-  { id: 'book', 'en-GB': 'book', 'sv-SE': 'bok' },
-  { id: 'hat', 'en-GB': 'hat', 'sv-SE': 'hatt' },
-  { id: 'fish', 'en-GB': 'fish', 'sv-SE': 'fisk' },
-  { id: 'apple', 'en-GB': 'apple', 'sv-SE': 'äpple' },
-  { id: 'bear', 'en-GB': 'bear', 'sv-SE': 'björn' },
-  { id: 'rocket', 'en-GB': 'rocket', 'sv-SE': 'raket' },
-  { id: 'moon', 'en-GB': 'moon', 'sv-SE': 'måne' },
-  { id: 'apple-tree', 'en-GB': 'tree', 'sv-SE': 'träd' },
-  { id: 'flower', 'en-GB': 'flower', 'sv-SE': 'blomma' },
-  { id: 'rabbit', 'en-GB': 'rabbit', 'sv-SE': 'kanin' },
+  { id: 'cat', 'en-GB': 'cat', 'sv-SE': 'katt', emoji: '🐱' },
+  { id: 'sun', 'en-GB': 'sun', 'sv-SE': 'sol', emoji: '☀️' },
+  { id: 'book', 'en-GB': 'book', 'sv-SE': 'bok', emoji: '📕' },
+  { id: 'hat', 'en-GB': 'hat', 'sv-SE': 'hatt', emoji: '🎩' },
+  { id: 'fish', 'en-GB': 'fish', 'sv-SE': 'fisk', emoji: '🐟' },
+  { id: 'apple', 'en-GB': 'apple', 'sv-SE': 'äpple', emoji: '🍎' },
+  { id: 'bear', 'en-GB': 'bear', 'sv-SE': 'björn', emoji: '🐻' },
+  { id: 'rocket', 'en-GB': 'rocket', 'sv-SE': 'raket', emoji: '🚀' },
+  { id: 'moon', 'en-GB': 'moon', 'sv-SE': 'måne', emoji: '🌙' },
+  { id: 'apple-tree', 'en-GB': 'tree', 'sv-SE': 'träd', emoji: '🌳' },
+  { id: 'flower', 'en-GB': 'flower', 'sv-SE': 'blomma', emoji: '🌼' },
+  { id: 'rabbit', 'en-GB': 'rabbit', 'sv-SE': 'kanin', emoji: '🐰' },
 ] as const;
 
 export const examples = {

@@ -120,17 +120,26 @@ function tileKey(tile: Tile): string {
   return `${tile.x},${tile.y}`;
 }
 
-it.each(worldIds)('adds walls at every difficulty in %s without closing existing routes', world => {
-  let walls = 0;
-  for (const speed of ['slow', 'normal', 'fast', 'veryFast'] as const) {
-    const round = createRound(0, firstExercise, speed === 'slow' ? 'relaxed' : 'arcade', world, speed);
-    const count = round.grid.join('').split('#').length - 1;
-    expect(count).toBeGreaterThan(walls);
-    walls = count;
-    for (const [y, row] of worlds[world].grid.entries()) {
-      for (const [x, cell] of [...row].entries()) {
-        if (cell === '.') expect(round.grid[y][x]).toBe('.');
+it.each(worldIds)('keeps the compact and expanded boards playable in %s', world => {
+  const stages = [firstExercise];
+  const exercise = { ...firstExercise, lesson: { id: 'test', prompt: '', steps: stages } };
+  for (const [speed, width, height] of [['slow', 13, 9], ['normal', 15, 11], ['fast', 17, 13], ['veryFast', 19, 14]] as const) {
+    const round = createRound(0, exercise, speed === 'slow' ? 'relaxed' : 'arcade', world, speed);
+    expect(round.grid).toHaveLength(height);
+    expect(round.grid.every(row => row.length === width)).toBe(true);
+    expect(round.grid[round.gate.y][round.gate.x]).toBe('.');
+    const open = { ...round, stage: 1, cubes: [] };
+    const pending = [open.player];
+    const reached = new Set([tileKey(open.player)]);
+    for (const tile of pending) {
+      for (const direction of directions) {
+        const next = move({ ...open, player: tile }, direction).player;
+        if (reached.has(tileKey(next))) continue;
+        reached.add(tileKey(next));
+        pending.push(next);
       }
     }
+    expect(reached.has(tileKey(round.gate))).toBe(true);
+    expect([...round.cubes.map(cube => cube.tile), ...round.hunters].every(tile => reached.has(tileKey(tile)))).toBe(true);
   }
 });

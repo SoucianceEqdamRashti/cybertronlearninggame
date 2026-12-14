@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { selectExercise } from '../src/alphabet-hunt';
-import { createRound, move } from '../src/maze';
+import { createRound, directions, move, offsets, type Round } from '../src/maze';
 import { Motion, contact, chooseRoute, validMotion } from '../src/movement';
 import { worldIds } from '../src/worlds';
 
@@ -25,9 +25,55 @@ it('holds across frame boundaries, stops at walls and releases gently', () => {
   expect(motion.player).toEqual({ x: 5, y: 2 });
 });
 
-it('buffers an early Arcade turn, glides automatically and reverses mid-edge', () => {
+it('moves one tile on a quick Arcade press and stops after a hold is released', () => {
   const { motion, advance } = game(true);
-  motion.tap('right'); advance(120);
+  motion.press('right');
+  motion.release('right');
+  advance(240);
+  expect(motion.player).toEqual({ x: 2, y: 1 });
+  motion.press('right');
+  advance(120);
+  motion.release('right');
+  advance(240);
+  expect(motion.player).toEqual({ x: 4, y: 1 });
+});
+
+it.each(directions)('keeps quick consecutive %s taps distinct', direction => {
+  let round: Round = {
+    ...createRound(0, selectExercise('en-GB', 0)),
+    grid: Array.from({ length: 7 }, () => '.......'),
+    player: { x: 3, y: 3 },
+    cubes: [],
+  };
+  const motion = new Motion(round);
+  const { x, y } = offsets[direction];
+  const advance = (ms: number) => motion.advance(ms, () => round, step => {
+    round = move(round, step);
+  }, () => { throw Error('unexpected contact'); });
+  motion.press(direction);
+  motion.release(direction);
+  advance(40);
+  motion.press(direction);
+  motion.release(direction);
+  advance(40);
+  motion.press(direction);
+  motion.release(direction);
+  advance(450);
+  expect(motion.player).toEqual({ x: 3 + x * 3, y: 3 + y * 3 });
+});
+
+it('skips a blocked queued tap and still takes the next valid step', () => {
+  const { motion, advance } = game();
+  motion.tap('right');
+  motion.tap('down');
+  motion.tap('right');
+  advance(450);
+  expect(motion.player).toEqual({ x: 3, y: 1 });
+});
+
+it('buffers an early Arcade turn while held and reverses mid-edge', () => {
+  const { motion, advance } = game(true);
+  motion.press('right'); advance(120);
   motion.tap('down'); advance(240);
   expect(motion.player).toEqual({ x: 5, y: 1.5 });
   motion.tap('up'); advance(20);

@@ -1,4 +1,4 @@
-import { directions, exitIsOpen, exitTile, offsets, patrolTile, protectedTile, sameTile, type Direction, type Round, type Tile } from './maze';
+import { directions, exitIsOpen, offsets, patrolTile, protectedTile, sameTile, type Direction, type Round, type Tile } from './maze';
 
 export const speedFactors = { slow: 0.3, normal: 0.5, fast: 0.75, veryFast: 1 };
 export type Speed = keyof typeof speedFactors;
@@ -13,7 +13,11 @@ function durations(timing: typeof robotTiming) {
 }
 const playerTiming = { relaxed: 150, arcade: 80 };
 const opposite: Record<Direction, Direction> = { up: 'down', down: 'up', left: 'right', right: 'left' };
-const waypoints = [{ x: 17, y: 1 }, { x: 17, y: 11 }, { x: 3, y: 11 }, { x: 5, y: 3 }];
+function patrolWaypoints(round: Round) {
+  const x = round.grid[0].length - 2;
+  const y = round.grid.length - 2;
+  return [{ x, y: 1 }, { x, y: y - 1 }, { x: 3, y: y === 12 ? y - 1 : y }, { x: 5, y: 3 }];
+}
 // Substeps bound collision checks and let a frame span multiple tile centers.
 const stepMs = 5;
 
@@ -24,7 +28,7 @@ function neighbor(tile: Tile, direction: Direction): Tile {
 
 function open(round: Round, tile: Tile) {
   return round.grid[tile.y]?.[tile.x] === '.'
-    && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, exitTile));
+    && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, round.gate));
 }
 
 export function chooseRoute(round: Round, from: Tile, target: Tile, occupied: Tile[], last?: Tile): Tile {
@@ -87,14 +91,16 @@ export function validMotion(round: Round, state: MotionSave): boolean {
       && !protectedTile(robot.from) && !protectedTile(robot.to) && (!robot.last || valid(robot.last))
       && Math.abs(robot.from.x - robot.to.x) + Math.abs(robot.from.y - robot.to.y) <= 1
       && Number.isFinite(robot.elapsed) && robot.elapsed >= 0 && robot.elapsed < durations(robotTiming)[i]
-      && Number.isInteger(robot.waypoint) && !!waypoints[robot.waypoint]);
+      && Number.isInteger(robot.waypoint) && !!patrolWaypoints(round)[robot.waypoint]);
 }
 
 export class Motion {
   private held?: Direction;
+  private readonly pendingTurns: Direction[] = [];
   private remainder = 0;
   private readonly duration: number;
   private readonly robotDurations: number[];
+  private readonly waypoints: Tile[];
   private readonly state: MotionSave;
   player: Tile;
   robots: Tile[];
@@ -102,6 +108,7 @@ export class Motion {
 
   constructor(private round: Round, saved?: MotionSave, timing = robotTiming) {
     this.robotDurations = durations(timing);
+    this.waypoints = patrolWaypoints(round);
     this.duration = round.patrolStep === null ? playerTiming.relaxed : playerTiming.arcade;
     const patrol = patrolTile(round);
     const starts = patrol ? [patrol, ...round.hunters] : [];
@@ -116,9 +123,16 @@ export class Motion {
   get moving() { return !!this.state.edge; }
   get facing() { return this.state.direction; }
   checkpoint() { return structuredClone(this.state); }
-  clear() { this.held = undefined; this.state.turn = undefined; this.state.direction = undefined; }
-  releaseHold() { this.held = undefined; this.state.turn = undefined; }
-  press(direction: Direction) { this.held = direction; this.tap(direction); }
+  private clearTurns() {
+    this.state.turn = undefined;
+    this.pendingTurns.length = 0;
+  }
+  clear() { this.releaseHold(); this.state.direction = undefined; }
+  releaseHold() { this.held = undefined; this.clearTurns(); }
+  press(direction: Direction) {
+    this.held = direction;
+    this.tap(direction);
+  }
   release(direction: Direction) { if (this.held === direction) this.held = undefined; }
 
   tap(direction: Direction) {
@@ -129,12 +143,16 @@ export class Motion {
     }
     if (!s.edge && open(this.round, neighbor(this.round.player, direction))) {
       s.edge = s.direction = direction;
-      s.turn = undefined;
+      this.clearTurns();
     } else if (s.edge && (direction === opposite[s.edge] || (s.reversing && direction === s.edge))) {
       s.reversing = direction !== s.edge;
       s.direction = direction;
-      s.turn = undefined;
-    } else s.turn = direction;
+      this.clearTurns();
+    } else if (s.edge) {
+      if (!s.turn) s.turn = direction;
+      // Keep several fast taps without leaving a long movement queue after a burst of input.
+      else if (this.pendingTurns.length < 3) this.pendingTurns.push(direction);
+    }
   }
 
   private playerPosition(round: Round) {
@@ -145,16 +163,18 @@ export class Motion {
   private walk(round: Round, arrive: (direction: Direction) => void) {
     const s = this.state;
     if (!s.edge) {
-      const forward = round.patrolStep === null ? this.held : s.direction;
+      const canContinue = this.held && open(round, neighbor(round.player, this.held));
+      while (s.turn && !canContinue && !open(round, neighbor(round.player, s.turn))) {
+        s.turn = this.pendingTurns.shift();
+      }
       const wanted = s.turn ?? this.held;
       if (wanted && open(round, neighbor(round.player, wanted))) {
         s.edge = wanted;
-        s.turn = undefined;
-      } else if (forward && open(round, neighbor(round.player, forward))) {
-        s.edge = forward;
+        s.turn = this.pendingTurns.shift();
+      } else if (canContinue) {
+        s.edge = this.held;
       } else {
-        s.turn = undefined;
-        s.direction = undefined;
+        this.clearTurns();
         return;
       }
       s.direction = s.edge;
@@ -172,8 +192,8 @@ export class Motion {
   private route(round: Round, robot: Robot, index: number) {
     const s = this.state;
     const occupied = s.enemies.filter(other => other !== robot).flatMap(other => [other.from, other.to]);
-    if (sameTile(robot.from, waypoints[robot.waypoint])) robot.waypoint = (robot.waypoint + 1) % waypoints.length;
-    let target = waypoints[robot.waypoint];
+    if (sameTile(robot.from, this.waypoints[robot.waypoint])) robot.waypoint = (robot.waypoint + 1) % this.waypoints.length;
+    let target = this.waypoints[robot.waypoint];
     if (index && !protectedTile(this.player) && !s.grace) {
       target = round.player;
       if (index === 2 && s.direction) {

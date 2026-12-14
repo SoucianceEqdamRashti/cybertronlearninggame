@@ -5,8 +5,18 @@ import type { Speed } from './movement';
 // Opening shortcuts preserves the routes used to place the lesson cubes.
 function streets(world: WorldId, difficulty: Speed) {
   const spacing = { slow: 2, normal: 3, fast: 5, veryFast: 0 }[difficulty];
-  const grid = worlds[world].grid;
-  if (!spacing) return grid;
+  const { core, grid: full } = worlds[world];
+  if (!spacing) return full;
+  let grid: readonly string[] = core;
+  if (difficulty === 'normal' || difficulty === 'fast') {
+    const width = difficulty === 'normal' ? 15 : 17;
+    const height = difficulty === 'normal' ? 11 : 13;
+    grid = full.slice(0, height).map((row, y) => {
+      if (y === 0 || y === height - 1) return '#'.repeat(width);
+      if (y === height - 2) return '#' + '.'.repeat(width - 2) + '#';
+      return row.slice(0, width - 2) + '.#';
+    });
+  }
   return grid.map((row, y) => y === 0 || y === grid.length - 1 ? row :
     [...row].map((cell, x) => x && x < row.length - 1 && (x + y) % spacing === 0 ? '.' : cell).join(''));
 }
@@ -24,6 +34,7 @@ export const wrongPickupThresholds = { replay: 2, highlight: 4, restart: 5 } as 
 
 export type Round = Readonly<{
   grid: readonly string[];
+  gate: Tile;
   difficulty?: Speed;
   seed: number;
   world: WorldId;
@@ -130,9 +141,14 @@ function cubesFor(seed: number, exercise: Exercise, stage: number, world: WorldI
 }
 
 export function createRound(seed: number, exercise: Exercise, playStyle: PlayStyle = 'relaxed', world: WorldId = 'neon', difficulty?: Speed): Round {
+  const grid = streets(world, difficulty ?? 'veryFast');
+  const gate = difficulty === 'slow' ? oldExit : { x: grid[0].length - 2, y: grid.length - 2 };
+  const hunters = difficulty === 'normal' || difficulty === 'fast'
+    ? [{ x: gate.x, y: 5 }, { x: 9, y: gate.y }]
+    : difficulty === 'slow' ? [{ x: 11, y: 5 }, { x: 9, y: 7 }] : hunterSpawns;
   return {
-    seed, exercise, world, difficulty, grid: streets(world, difficulty ?? 'veryFast'), player: spawn, stage: 0, cubes: cubesFor(seed, exercise, 0, world),
-    patrolStep: playStyle === 'arcade' ? 0 : null, hunters: playStyle === 'arcade' ? hunterSpawns : [],
+    seed, exercise, world, difficulty, grid, gate, player: spawn, stage: 0, cubes: cubesFor(seed, exercise, 0, world),
+    patrolStep: playStyle === 'arcade' ? 0 : null, hunters: playStyle === 'arcade' ? hunters : [],
     wrongPickups: 0, status: 'playing',
   };
 }
@@ -156,7 +172,7 @@ export function patrolTile(round: Round): Tile | undefined {
 export function restoreRound(initial: Round, checkpoint: RoundCheckpoint): Round | undefined {
   const { patrolStep, status, wrongPickups, stage, hunters = initial.hunters } = checkpoint;
   const player = checkpoint.hunters === undefined && status === 'complete' && initial.exercise.lesson && sameTile(checkpoint.player, oldExit)
-    ? exitTile : checkpoint.player;
+    ? initial.gate : checkpoint.player;
   if (initial.grid[player.y]?.[player.x] !== '.' || (patrolStep !== null && wrongPickups >= wrongPickupThresholds.restart)) return;
   if (initial.patrolStep === null ? patrolStep !== null : patrolStep === null || !patrolRoute[patrolStep]) return;
   if (stage > (initial.exercise.lesson?.steps.length ?? 0)) return;
@@ -167,8 +183,8 @@ export function restoreRound(initial: Round, checkpoint: RoundCheckpoint): Round
   const cube = saved.cubes.find(({ tile }) => sameTile(tile, player));
   const atSpawn = sameTile(player, spawn);
   const open = exitIsOpen(saved);
-  if (initial.exercise.lesson && (status === 'complete' || sameTile(player, exitTile))) {
-    return open && status === 'complete' && sameTile(player, exitTile) ? saved : undefined;
+  if (initial.exercise.lesson && (status === 'complete' || sameTile(player, initial.gate))) {
+    return open && status === 'complete' && sameTile(player, initial.gate) ? saved : undefined;
   }
   if (status === 'complete') {
     return cube?.letter === initial.exercise.letter
@@ -192,7 +208,7 @@ export function protectedTile(tile: Tile): boolean {
 
 function hunterCanEnter(round: Round, tile: Tile): boolean {
   return round.grid[tile.y]?.[tile.x] === '.' && !protectedTile(tile)
-    && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, exitTile));
+    && (!round.exercise.lesson || exitIsOpen(round) || !sameTile(tile, round.gate));
 }
 
 export function move(round: Round, direction: Direction): Round {
@@ -200,7 +216,7 @@ export function move(round: Round, direction: Direction): Round {
   const offset = offsets[direction];
   const player = { x: round.player.x + offset.x, y: round.player.y + offset.y };
   if (round.grid[player.y]?.[player.x] !== '.') return round;
-  if (round.exercise.lesson && sameTile(player, exitTile)) {
+  if (round.exercise.lesson && sameTile(player, round.gate)) {
     return exitIsOpen(round) ? { ...round, player, status: 'complete' } : round;
   }
 

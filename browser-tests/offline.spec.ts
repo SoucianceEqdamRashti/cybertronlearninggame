@@ -1,4 +1,4 @@
-import { openClassic, continueGame } from './start';
+import { chooseHero, openGame, openLearning } from './start';
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readdir, readFile } from 'node:fs/promises';
@@ -6,32 +6,27 @@ import { basename, extname, join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 
 async function openSettings(page: import('@playwright/test').Page) {
-  await page.locator('#welcome [lang="en-GB"]').click();
-  await page.locator('#choices button').first().click();
-  await page.locator('#choices button').first().click();
-  await page.locator('#game-menu summary').click();
+  await chooseHero(page);
+  await openLearning(page);
 }
 
 test.use({ serviceWorkers: 'allow' });
 
-test('opens the saved game offline with both voice packs available', async ({ page, context, browserName }) => {
+test('starts a fresh game offline with both voice packs available', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Service worker offline emulation is verified in Chromium');
-  await openClassic(page);
-  await expect(page.locator('#maze canvas')).toBeVisible();
-  if (await page.locator('#game-menu').getAttribute('open') === null) await page.locator('#game-menu summary').click();
+  await openGame(page);
+  await openLearning(page);
   await expect(page.getByText('Ready to play offline')).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Pause' }).click();
-  await expect(page.getByText('Progress saved on this device.')).toBeVisible();
 
   await context.setOffline(true);
   await page.reload();
-  await continueGame(page);
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await chooseHero(page);
   const audio = page.locator('#prompt-audio');
-  await page.getByRole('button', { name: 'Hear the letter' }).click();
+  await page.locator('#brief-replay').click();
   await expect.poll(() => audio.evaluate((clip: HTMLAudioElement) => clip.currentTime)).toBeGreaterThan(0);
-  await page.locator('#language').selectOption('sv-SE');
-  await page.getByRole('button', { name: 'Hör bokstaven' }).click();
+  await page.reload();
+  await chooseHero(page, 'sv-SE');
+  await page.locator('#brief-replay').click();
   await expect.poll(() => audio.evaluate((clip: HTMLAudioElement) => ({
     started: clip.currentTime > 0, swedish: clip.currentSrc.includes('sv-se-b'),
   }))).toEqual({ started: true, swedish: true });
@@ -40,9 +35,8 @@ test('opens the saved game offline with both voice packs available', async ({ pa
 test('withholds offline readiness if a required voice download fails', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Service worker request interception uses Chromium');
   await context.route('**/assets/sv-se-word-cat-*.wav', route => route.fulfill({ status: 503 }));
-  await openClassic(page);
-  await expect(page.locator('#maze canvas')).toBeVisible();
-  if (await page.locator('#game-menu').getAttribute('open') === null) await page.locator('#game-menu summary').click();
+  await openGame(page);
+  await openLearning(page);
   await expect(page.getByText('Offline play is unavailable.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Ready to play offline')).toBeHidden();
 });
@@ -97,8 +91,7 @@ test('keeps the active build until the player applies the waiting update', async
     await expect(page).toHaveTitle('Cybertron Learning Quest');
     await apply.click();
     await expect(page).toHaveTitle('Cybertron Learning Quest · updated');
-    await continueGame(page);
-    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Språk / Language' })).toBeVisible();
     await expect(olderTab).toHaveTitle('Cybertron Learning Quest');
     const oldVoice = await olderTab.evaluate(async url => {
       const response = await fetch(url, { headers: { Range: 'bytes=0-43' } });
