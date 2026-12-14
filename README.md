@@ -46,7 +46,9 @@ To use an installed Microsoft Edge for browser tests, set `PLAYWRIGHT_CHANNEL` t
 
 For WebKit checks, install the pinned browser with `npx playwright install webkit` and set `PLAYWRIGHT_BROWSER=webkit` with `PLAYWRIGHT_CHANNEL` unset. Windows Edge owns the phone and desktop screenshot baselines. Update those snapshots only after inspecting intentional visual changes.
 
-Publish all of `dist/` together. Serve `index.html` and `sw.js` with revalidation, and cache content-hashed assets normally. In **⚙️ → Learning**, **Ready to play offline** means the service worker has cached the game and both voice packs. Applying an update reloads the game at language selection. Old cached build assets support other open tabs and count toward the browser’s storage quota.
+Publish all of `dist/` together. Serve `index.html` and `sw.js` with revalidation, and cache content-hashed assets normally. Opening or refreshing the game online loads the current release automatically. Open rounds can continue on their original release. In **⚙️ → Learning**, **Ready to play offline** means the service worker has cached the game and both voice packs. Offline visits open the latest fully cached release. Old cached build assets support other open tabs and count toward the browser’s storage quota.
+
+Browsers with the original cache-first worker can show the previous release during the first visit that downloads the automatic updater. Subsequent visits use the new worker after it finishes caching.
 
 ## Publish to GitHub Pages
 

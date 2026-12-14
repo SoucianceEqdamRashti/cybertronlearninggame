@@ -2,7 +2,7 @@
 
 ## Play-throughs
 
-The Playwright campaign exercises cover an introductory round, English CAT, Swedish KATT, counting and addition in both languages, lowercase and initial-sound tracks, whole-word practice, and district and repair robot unlocks for the current visit. The offline exercises start fresh with networking disabled after a successful cache fill and replay both voice packs. They also verify that a failed download blocks offline readiness and an older tab can still play its original audio after an update.
+The Playwright campaign exercises cover an introductory round, English CAT, Swedish KATT, counting and addition in both languages, lowercase and initial-sound tracks, whole-word practice, and district and repair robot unlocks for the current visit. The offline exercises start fresh with networking disabled after a successful cache fill and replay both voice packs. They also verify automatic worker activation, online navigation to new releases, migration from the earlier cache-first worker, and continued playback of old audio in existing tabs. A failed download or an older cached bundle cannot mark the current release ready for offline play.
 
 ## Previous release candidate
 
@@ -23,7 +23,7 @@ The build evidence above was collected locally. The GitHub Pages workflow record
 | English and Swedish speech | A fluent listener for each language confirms vocabulary, every letter-name recording, example-word pronunciation and initial-sound prompts. Pay special attention to Swedish W, Å, Ä, Ö and KATT. Confirm the pictures match the spoken labels and the number prompts match the arithmetic. |
 | Android Chrome on a physical phone | Complete a touch and swipe round. Rotate while playing, check layout and focus targets, replay a clue after backgrounding, and verify offline cold open. Record phone, OS, and browser versions. |
 | Safari on iPhone and iPad | Verify first-gesture audio, rapid replay, independent speech/effects/music volume and ducking, swipe cancellation and pinch, portrait and landscape, safe areas, rendering performance, and offline cold open. Record device and Safari versions. |
-| Branded desktop Chrome and Safari | Verify the three mode cards, keyboard play, audio across tab switches, fresh sessions, and offline update prompts. Automated Chromium and WebKit are engine checks. |
+| Branded desktop Chrome and Safari | Verify the three mode cards, keyboard play, audio across tab switches, fresh sessions, and automatic release updates. Automated Chromium and WebKit are engine checks. |
 | Startup on a physical phone | Measure first uncached visit and a returning visit until the maze responds to input. The Phaser-containing bundle is 1.65 MB before compression and 455 kB with gzip. It triggers Vite’s chunk-size warning. Use measured startup before deciding whether work is needed. |
 
 ## Local release checks

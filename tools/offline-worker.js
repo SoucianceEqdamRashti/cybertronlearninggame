@@ -13,17 +13,20 @@ self.addEventListener('install', event => {
       await caches.delete(cacheName);
       throw error;
     }
+    await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('message', event => {
-  if (event.data === 'apply-update') event.waitUntil(self.skipWaiting());
-  if (event.data === 'verify-offline') event.waitUntil((async () => {
+  const { data } = event;
+  // Keep answering tabs that opened before automatic updates were introduced.
+  if (data === 'verify-offline' || data?.type === 'verify-offline') event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     const cached = new Set((await cache.keys()).map(request => request.url));
-    event.source?.postMessage({ offlineReady: files.every(file => cached.has(file)) });
+    const sameBuild = data === 'verify-offline' || files.includes(data.entry);
+    event.source?.postMessage({ offlineReady: sameBuild && files.every(file => cached.has(file)) });
   })());
 });
 
@@ -40,7 +43,16 @@ async function findAsset(current, url) {
 
 async function serve(request) {
   const current = await caches.open(cacheName);
-  if (request.mode === 'navigate') return await current.match(index) ?? fetch(request);
+  if (request.mode === 'navigate') {
+    let response;
+    try {
+      response = await fetch(request, { cache: 'no-cache' });
+      if (response.status < 500) return response;
+    } catch {
+      // The installed release can still open without a connection.
+    }
+    return await current.match(index) ?? response ?? Response.error();
+  }
   const response = await findAsset(current, request.url);
   if (!response) return fetch(request);
   const range = request.headers.get('range');
