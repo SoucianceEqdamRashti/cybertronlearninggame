@@ -30,9 +30,7 @@ const gameMenu = document.querySelector<HTMLDetailsElement>('#game-menu')!;
 const backToMenu = document.querySelector<HTMLButtonElement>('#back-to-menu')!;
 const roundScore = document.querySelector<HTMLElement>('#round-score')!;
 const offlineStatus = document.querySelector<HTMLElement>('#offline-status')!;
-const applyUpdate = document.querySelector<HTMLButtonElement>('#apply-update')!;
 let offlineState: OfflineState = 'disabled';
-let updateAvailable = false;
 let selectLevel: () => LevelSelection;
 const mazeElement = document.querySelector<HTMLElement>('#maze')!;
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause')!;
@@ -147,8 +145,6 @@ function showOffline() {
   const copy = locales[practice.language].campaign;
   offlineStatus.textContent = { disabled: '', preparing: copy.offlinePreparing, ready: copy.offlineReady, unavailable: copy.offlineUnavailable }[offlineState];
   offlineStatus.hidden = offlineState === 'disabled';
-  applyUpdate.textContent = copy.update;
-  applyUpdate.hidden = !updateAvailable;
 }
 
 function showVolume(channel: keyof AudioLevels) {
@@ -589,12 +585,10 @@ backToMenu.addEventListener('click', () => {
   gameMenu.querySelector('summary')?.focus();
 });
 
-const activateUpdate = connectOffline((state, update) => {
+connectOffline(state => {
   offlineState = state;
-  updateAvailable = update;
   showOffline();
 });
-applyUpdate.addEventListener('click', activateUpdate);
 
 function playerAtStart(): boolean {
   return round.player.x === startingRound.player.x && round.player.y === startingRound.player.y;

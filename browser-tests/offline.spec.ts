@@ -41,68 +41,103 @@ test('withholds offline readiness if a required voice download fails', async ({ 
   await expect(page.getByText('Ready to play offline')).toBeHidden();
 });
 
-test('keeps the active build until the player applies the waiting update', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Release update and cache lifecycle are exercised in Chromium');
-  let newRelease = false;
-  const oldVoiceUrl = 'assets/revision-one-voice.wav';
-  const newVoiceUrl = 'assets/revision-two-voice.wav';
-  const voices = await readdir('dist/assets');
-  const originalVoice = voices.find(name => /^en-gb-b-.+\.wav$/.test(name))!;
-  const replacementVoice = voices.find(name => /^sv-se-b-.+\.wav$/.test(name))!;
-  const headers: Record<string, string> = { '.js': 'application/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.html': 'text/html' };
-  const preview = createServer(async (request, response) => {
+for (const legacy of [false, true]) {
+  test(legacy ? 'upgrades a legacy cache-first worker without an Apply update action' :
+    'opens the latest release online and installs it automatically for offline play', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Release update and cache lifecycle are exercised in Chromium');
+    let newRelease = false;
+    let newWorker = false;
+    const oldVoiceUrl = 'assets/revision-one-voice.wav';
+    const newVoiceUrl = 'assets/revision-two-voice.wav';
+    const assets = await readdir('dist/assets');
+    const originalVoice = assets.find(name => /^en-gb-b-.+\.wav$/.test(name))!;
+    const replacementVoice = assets.find(name => /^sv-se-b-.+\.wav$/.test(name))!;
+    const originalEntry = assets.find(name => /^index-.+\.js$/.test(name))!;
+    const newEntry = 'index-revision-two.js';
+    const headers: Record<string, string> = { '.js': 'application/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.html': 'text/html' };
+    const preview = createServer(async (request, response) => {
+      try {
+        const path = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+        const file = path === '/' ? 'index.html' : path.slice(1);
+        if (file !== 'index.html' && file !== 'sw.js' && file !== `assets/${basename(file)}`) {
+          response.writeHead(404).end();
+          return;
+        }
+        const activeVoice = newRelease && newWorker ? newVoiceUrl : oldVoiceUrl;
+        if ((file === oldVoiceUrl || file === newVoiceUrl) && file !== activeVoice) {
+          response.writeHead(404).end();
+          return;
+        }
+        const servedFile = file === activeVoice ? `assets/${newWorker ? replacementVoice : originalVoice}`
+          : file === `assets/${newEntry}` ? `assets/${originalEntry}` : file;
+        let contents: Uint8Array | string = await readFile(join('dist', servedFile));
+        if (file === 'sw.js') {
+          contents = contents.toString().replace(/^const ASSETS = (.*);$/m, (_, assets) => `const ASSETS = ${JSON.stringify([...JSON.parse(assets), activeVoice])};`);
+          if (newWorker) {
+            contents = contents.replace(/^const RELEASE = ".+";/, 'const RELEASE = "candidate-update";')
+              .replace(`assets/${originalEntry}`, `assets/${newEntry}`);
+          } else if (legacy) {
+            contents = contents.replace('    await self.skipWaiting();', '')
+              .replace("response = await fetch(request, { cache: 'no-cache' });", 'return await current.match(index) ?? fetch(request);');
+          }
+        }
+        if (newRelease && file === 'index.html') contents = contents.toString()
+          .replace('<title>Cybertron Learning Quest</title>', '<title>Cybertron Learning Quest · updated</title>')
+          .replace(originalEntry, newEntry);
+        response.writeHead(200, { 'Content-Type': headers[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(contents);
+      } catch {
+        response.writeHead(404).end();
+      }
+    });
+    await new Promise<void>(resolve => preview.listen(0, '127.0.0.1', resolve));
     try {
-      const path = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-      const file = path === '/' ? 'index.html' : path.slice(1);
-      if (file !== 'index.html' && file !== 'sw.js' && file !== `assets/${basename(file)}`) {
-        response.writeHead(404).end();
-        return;
+      await page.goto(`http://127.0.0.1:${(preview.address() as AddressInfo).port}/`);
+      await openSettings(page);
+      await expect(page.getByText('Ready to play offline')).toBeVisible({ timeout: 15_000 });
+      const olderTab = await page.context().newPage();
+      await olderTab.goto(page.url());
+      await openSettings(olderTab);
+      await expect(olderTab.getByText('Ready to play offline')).toBeVisible();
+      await page.evaluate(() => {
+        document.title = 'Playing the first release';
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          document.documentElement.dataset.updated = 'true';
+        }, { once: true });
+      });
+      newRelease = true;
+      const newTab = await context.newPage();
+      await newTab.goto(page.url());
+      if (legacy) {
+        await expect(newTab).toHaveTitle('Cybertron Learning Quest');
+      } else {
+        await expect(newTab).toHaveTitle('Cybertron Learning Quest · updated');
+        await openSettings(newTab);
+        await expect(newTab.getByText('Offline play is unavailable.')).toBeVisible();
       }
-      const activeVoice = newRelease ? newVoiceUrl : oldVoiceUrl;
-      if ((file === oldVoiceUrl || file === newVoiceUrl) && file !== activeVoice) {
-        response.writeHead(404).end();
-        return;
-      }
-      const servedFile = file === activeVoice ? `assets/${newRelease ? replacementVoice : originalVoice}` : file;
-      let contents: Uint8Array | string = await readFile(join('dist', servedFile));
-      if (file === 'sw.js') {
-        contents = contents.toString().replace(/^const ASSETS = (.*);$/m, (_, assets) => `const ASSETS = ${JSON.stringify([...JSON.parse(assets), activeVoice])};`);
-        if (newRelease) contents = contents.replace(/^const RELEASE = ".+";/, 'const RELEASE = "candidate-update";');
-      }
-      if (newRelease && file === 'index.html') contents = contents.toString().replace('<title>Cybertron Learning Quest</title>', '<title>Cybertron Learning Quest · updated</title>');
-      response.writeHead(200, { 'Content-Type': headers[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(contents);
-    } catch {
-      response.writeHead(404).end();
+      newWorker = true;
+      await newTab.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-updated', 'true', { timeout: 15_000 });
+      await newTab.reload();
+      await expect(newTab).toHaveTitle('Cybertron Learning Quest · updated');
+      await expect(newTab.getByRole('heading', { name: 'Språk / Language' })).toBeVisible();
+      await expect(newTab.locator('#apply-update')).toHaveCount(0);
+      await expect(page).toHaveTitle('Playing the first release');
+      await expect(olderTab).toHaveTitle('Cybertron Learning Quest');
+      const oldVoice = await olderTab.evaluate(async url => {
+        const response = await fetch(url, { headers: { Range: 'bytes=0-43' } });
+        return { status: response.status, marker: (await response.text()).slice(0, 4) };
+      }, oldVoiceUrl);
+      expect(oldVoice).toEqual({ status: 206, marker: 'RIFF' });
+      await context.setOffline(true);
+      await newTab.reload();
+      await expect(newTab).toHaveTitle('Cybertron Learning Quest · updated');
+      await olderTab.close();
+      await newTab.close();
+    } finally {
+      await new Promise<void>(resolve => {
+        preview.close(() => resolve());
+        preview.closeAllConnections();
+      });
     }
   });
-  await new Promise<void>(resolve => preview.listen(0, '127.0.0.1', resolve));
-  try {
-    await page.goto(`http://127.0.0.1:${(preview.address() as AddressInfo).port}/`);
-    await openSettings(page);
-    await expect(page.getByText('Ready to play offline')).toBeVisible({ timeout: 15_000 });
-    const olderTab = await page.context().newPage();
-    await olderTab.goto(page.url());
-    await openSettings(olderTab);
-    await expect(olderTab.getByText('Ready to play offline')).toBeVisible();
-    newRelease = true;
-    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
-    const apply = page.getByRole('button', { name: 'Apply update' });
-    await expect(apply).toBeVisible({ timeout: 15_000 });
-    await expect(page).toHaveTitle('Cybertron Learning Quest');
-    await apply.click();
-    await expect(page).toHaveTitle('Cybertron Learning Quest · updated');
-    await expect(page.getByRole('heading', { name: 'Språk / Language' })).toBeVisible();
-    await expect(olderTab).toHaveTitle('Cybertron Learning Quest');
-    const oldVoice = await olderTab.evaluate(async url => {
-      const response = await fetch(url, { headers: { Range: 'bytes=0-43' } });
-      return { status: response.status, marker: (await response.text()).slice(0, 4) };
-    }, oldVoiceUrl);
-    expect(oldVoice).toEqual({ status: 206, marker: 'RIFF' });
-    await olderTab.close();
-  } finally {
-    await new Promise<void>(resolve => {
-      preview.close(() => resolve());
-      preview.closeAllConnections();
-    });
-  }
-});
+}

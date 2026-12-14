@@ -62,7 +62,7 @@ export const locales = {
       written: 'Show written clue',
       progress: 'Clear districts to earn characters and robot forms.', first: 'First district cleared', review: 'Practice paid off',
       cubes: (count: number) => `${count} energy cubes`, image: 'Picture clue', confirm: 'Start a new level from the beginning?',
-      offlinePreparing: 'Preparing offline play…', offlineReady: 'Ready to play offline', offlineUnavailable: 'Offline play is unavailable.', update: 'Apply update',
+      offlinePreparing: 'Preparing offline play…', offlineReady: 'Ready to play offline', offlineUnavailable: 'Offline play is unavailable.',
     },
   },
   'sv-SE': {
@@ -128,7 +128,7 @@ export const locales = {
       written: 'Visa den skrivna ledtråden',
       progress: 'Klara stadsdelar för att låsa upp karaktärer och robotformer.', first: 'Första stadsdelen klar', review: 'Övning ger resultat',
       cubes: (count: number) => `${count} energikuber`, image: 'Bildledtråd', confirm: 'Starta en ny nivå från början?',
-      offlinePreparing: 'Förbereder spel utan internet…', offlineReady: 'Redo att spela utan internet', offlineUnavailable: 'Det går inte att spela utan internet här.', update: 'Installera uppdatering',
+      offlinePreparing: 'Förbereder spel utan internet…', offlineReady: 'Redo att spela utan internet', offlineUnavailable: 'Det går inte att spela utan internet här.',
     },
   },
 };
