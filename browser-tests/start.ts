@@ -4,6 +4,7 @@ export async function chooseHero(page: Page, language = 'en-GB', difficulty = la
   await page.locator(`#welcome [lang="${language}"]`).click();
   await page.getByRole('button', { name: difficulty, exact: true }).click();
   await page.getByRole('button', { name: hero, exact: true }).click();
+  await page.getByRole('button', { name: language === 'sv-SE' ? 'Labyrint' : 'Maze', exact: true }).click();
   await expect(page.locator('#ready')).toBeVisible();
 }
 

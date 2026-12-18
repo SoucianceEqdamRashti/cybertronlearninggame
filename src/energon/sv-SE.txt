@@ -1,0 +1,454 @@
+[easy]
+SOL|Lyser på himlen på dagen.|sun
+KATT|Ett djur som jamar.|cat
+HUND|Ett djur som skäller.
+MUS|Ett litet djur med lång svans.
+RÄV|Ett rött skogsdjur med yvig svans.
+VARG|Ett djur som ylar och liknar en hund.
+ÄLG|Skogens kung med stora horn.
+REN|Ett djur som kan dra tomtens släde.
+HARE|Ett djur med långa öron som skuttar i skogen.
+HÄST|Ett djur du kan rida på.
+GRIS|Ett djur som säger nöff.
+GET|Ett djur som kan ha skägg och gillar att klättra.
+FÅR|Ett djur med ull som säger bä.
+KOJA|Ett litet gömställe du kan bygga själv.
+KALV|Kons unge.
+LAMM|Fårets unge.
+TUPP|En fågel på gården som gal.
+HÖNA|En fågel på gården som värper ägg.
+ANKA|En fågel som simmar och säger kvack.
+GÅS|En stor fågel som kan låta som en tuta.
+SVAN|En stor vit vattenfågel med lång hals.
+ÖRN|En stor rovfågel med breda vingar.
+FISK|Ett djur som andas med gälar.|fish
+SÄL|Ett djur som har fenor och gärna ligger på en klippa.
+VAL|Ett jättestort havsdjur med blåshål.
+HAJ|En fisk med vassa tänder och fena på ryggen.
+BIET|Insekten som gör honung.
+MYRA|En liten insekt som kan bo i en stack.
+MASK|Kryper i jorden utan ben.
+ORM|Ett djur utan ben som kan väsa.
+PUMA|Ett stort kattdjur som lever i Amerika.
+LAMA|Ett djur med lång hals som kan spotta.
+APA|Ett djur som ofta är bra på att klättra i träd.
+ÄGG|Ligger i ett fågelbo innan ungarna kläcks.
+BEN|Du har två som hjälper dig att gå.
+TÅR|Du har fem på varje fot.
+HAND|Den har fem fingrar.
+FOT|Den stoppar du i skon.
+ARM|Den har en armbåge mitt på.
+HÅR|Det kan du borsta och sätta upp i tofs.
+ÖGA|Det använder du för att se.
+ÖRA|Det använder du för att höra.
+MUN|Den öppnar du för att äta.
+NÄSA|Den använder du för att lukta.
+TAND|Den borstar du före läggdags.
+HUD|Den täcker hela kroppen.
+BOK|Den har sidor du kan läsa.|book
+PARK|Plats med gångar och träd mitt i en stad.
+BILD|Något du kan rita eller ta med en kamera.
+KÖR|En grupp som sjunger tillsammans.
+SÅNG|Något du sjunger.
+ORD|Bokstäver som tillsammans betyder något.
+TAL|I matte kan du lägga ihop två sådana.
+RAST|Paus mellan lektioner.
+RAD|En följd av ord från vänster till höger på en sida.
+NAMN|Det någon heter.
+TID|Klockan visar den.
+HUS|En byggnad där människor kan bo.
+HEM|Platsen där du bor.
+TAK|Den högsta delen av ett hus.
+VÄGG|Den skiljer rum åt.
+GOLV|Det du går på inomhus.
+DÖRR|Den öppnar du för att gå in i ett rum.
+LÅS|Det öppnar du ofta med en nyckel.
+RUM|En del av ett hus, som ett kök eller sovrum.
+KÖK|Rummet där maten lagas.
+STOL|Den sitter du på vid bordet.
+BORD|En möbel där du kan duka fram maten.
+SÄNG|Den ligger du i på natten.
+SKÅP|En möbel med dörrar där du kan lägga saker.
+LÅDA|Den kan dras ut ur en byrå.
+FILT|Värmer dig när du sitter i soffan.
+BAD|Det tar du i badkaret eller sjön.
+TVÅL|Den gör händerna rena när du tvättar dig.
+KAM|Den har tänder och gör håret slätt.
+HATT|Huvudplagg med brätte.|hat
+SKOR|Dem tar du på fötterna när du går ut.
+BOLL|Rund sak som går att kasta, studsa eller sparka.
+MÅL|Där måste bollen hamna för att ge poäng.
+LAG|En grupp spelare som spelar tillsammans.
+LOPP|En tävling där det gäller att komma först.
+HOPP|Det står du för när båda fötterna lämnar marken.
+DANS|Rörelser du gör till musik.
+LEK|Något roligt du kan hitta på med kompisar.
+SPEL|Något du kan spela med kort, tärning eller dator.
+KORT|Något med hjärter eller spader på som används i spel.
+KUB|En kloss med sex lika stora kvadratiska sidor.
+FORM|En cirkel och en triangel är olika sådana.
+RING|Ett smycke som sitter runt fingret.
+GULD|Metallen i den gula medaljen för första plats.
+BLÅ|Himlens färg en molnfri dag.
+RÖD|Samma färg som en mogen jordgubbe.
+GUL|Samma färg som en citron.
+GRÖN|Samma färg som gräset på sommaren.
+VIT|Samma färg som snö.
+GRÅ|En färg mellan svart och vitt.
+LILA|Färgen på en krokus, mellan rött och blått.
+MAT|Det du äter när du är hungrig.
+OST|Den kan du hyvla och lägga på en smörgås.
+MJÖL|Ett vitt pulver som ofta används när du bakar.
+FIL|En syrlig frukostmat som ofta äts med flingor.
+BRÖD|Det kan du skära i skivor och bre smör på.
+SMÖR|Det kan du bre på mackan.
+SALT|Smaken från de vita kornen på popcorn.
+SÅS|Den kan du hälla över potatisen.
+MOS|Kokt potatis som blivit mjuk och pressats sönder.
+RIS|Små ljusa korn som kokas och äts till mat.
+ÄRTA|Ett litet grönt runt frö som du kan äta.
+BÖNA|Ett frö som sitter i en skida och kan kokas till mat.
+MAJS|Gula korn som växer på en kolv.
+BÄR|Blåbär och hallon är sådana.
+GLAS|Du dricker ofta vatten ur ett sådant.
+MUGG|En kopp, ofta med öra, som du kan dricka varm choklad ur.
+FAT|En platt tallrik för att servera mat.
+SKED|Den äter du soppa med.
+KNIV|Den använder du för att skära maten.
+KAKA|Något sött du kan baka till fika.
+DEG|Den knådas när du bakar bröd.
+SAFT|En söt dryck du ofta blandar med vatten.
+JORD|Det som många växter har rötterna i.
+GRÄS|Det gröna som växer på en fotbollsplan.
+TRÄD|En stor växt med stam och grenar.
+LÖV|Ett blad från ett träd.
+FRÖ|Något litet du sår i jorden.
+BARK|Den hårda ytan runt ett träd.
+TALL|Ett träd med långa barr som sitter två och två.
+GRAN|Ett barrträd du kan klä till jul.
+BARR|De smala, spetsiga bladen på en gran.
+LUND|En liten samling lövträd.
+HAV|En stor yta med salt vatten.
+SJÖ|Vatten med land runtom.
+ÄLV|Ett stort vattendrag som rinner mot havet.
+BÄCK|Ett litet vattendrag som porlar.
+VIK|En del av havet eller sjön som går in mellan två uddar.
+SJAL|Ett tygstycke du kan bära runt halsen.
+LERA|Blöt jord som du kan forma med händerna.
+SNÖ|Vita flingor som faller från himlen på vintern.
+REGN|Vattendroppar som faller från molnen.
+MOLN|Vita eller grå tussar på himlen.
+VIND|Luft som blåser.
+STEN|En hård bit du kan hitta på marken.
+SAND|Små korn som ofta finns på en strand.
+BERG|En hög del av landskapet som består av sten.
+MARK|Det du står på när du är ute.
+RYMD|Området bortom jordens luft där stjärnor finns.
+BÅT|Något du kan åka i på vatten.
+BUSS|Ett långt fordon med många sittplatser och hållplatser.
+BIL|Ett fordon med fyra hjul som kör på vägen.
+TÅG|Ett fordon som kör på räls.
+HJUL|En rund del som gör att en cykel kan rulla.
+[normal]
+RAKET|Den skjuts upp mot rymden.|rocket
+MÅNE|Den lyser om natten och kan se ut som en skära.|moon
+JORDEN|Planeten vi bor på.
+MARS|Den röda planeten.
+VENUS|Planeten mellan Merkurius och jorden.
+PLANET|En stor rund himlakropp som rör sig runt en stjärna.
+ROBOT|En maskin som kan göra uppgifter själv.
+MOTOR|Den driver till exempel en bil.
+BULT|En kraftig skruv som ofta sitter ihop med en mutter.
+MUTTER|En metallbit med gängat hål som passar på en bult.
+SKRUV|Den vrider du in med en mejsel.
+SPADE|Den kan du gräva med.
+SPIK|Den slår du in i trä.
+TÅNGEN|Verktyget som kan greppa något hårt när du trycker ihop handtagen.
+SLADD|Den leder ström från väggen till en apparat.
+LAMPA|Den ger ljus i ett rum.
+KABEL|En tjock ledning för exempelvis ström.
+TEJP|En klistrig remsa du kan fästa papper med.
+GUMMI|Det mjuka materialet i till exempel ett sudd.
+PLAST|Material som många leksaker och flaskor görs av.
+TRATT|Den gör det lätt att hälla något i en flaska med smal öppning.
+HINK|Den kan du fylla med vatten och bära i handtaget.
+LINA|Ett tunt rep som du till exempel kan hänga tvätt på.
+STEGE|Den klättrar du upp på om du behöver nå högt.
+LINJAL|Den hjälper dig att rita raka streck och mäta längd.
+PENNA|Den skriver eller ritar du med.
+PAPPER|Det kan du klippa, vika och rita på.
+SUDD|Det tar bort streck från en blyertspenna.
+PENSEL|Den använder du för att lägga färg på ett papper.
+SIDA|En del av en bok där du kan se text och bilder.
+VÄSKA|I den kan du bära dina skolsaker.
+SKOLA|Dit går barn för att träffa lärare och lära sig saker.
+LÄRARE|En person som undervisar i skolan.
+ELEV|En person som går i skolan.
+KLASS|En grupp elever som har lektion tillsammans.
+MATTE|Skolämnet där du räknar.
+SIFFRA|Noll och ett är exempel på sådana tecken.
+FIGUR|En form eller en person på en bild.
+CIRKEL|En helt rund form.
+KLOSS|En hård bit som du kan bygga och stapla med.
+PUSSEL|Små bitar som tillsammans bildar en bild.
+TÄRING|En liten kub du kastar när du spelar.
+FLÖJT|Ett instrument som du blåser i.
+GITARR|Ett instrument med strängar som du kan knäppa på.
+PIANO|Ett instrument med svarta och vita tangenter.
+TRUMMA|Ett instrument du kan spela på med pinnar.
+MUSIK|Ljud du kan sjunga, spela eller dansa till.
+SAGA|En berättelse som kan börja med ”Det var en gång”.
+RITAR|Det gör du när du skapar en bild med penna.
+LÄSER|Det gör du när du tittar på orden i en bok och förstår dem.
+MÅLAR|Det gör du när du gör en bild med pensel och färg.
+FÄRG|Rött, blått och gult är olika sådana.
+ORANGE|Samma färg som en morot.
+SVART|Mörkaste färgen, som en kolbit.
+ROSA|Den färg man får om man blandar rött och vitt.
+KOMPIS|Någon du tycker om att leka med.
+KRAM|En hälsning där du håller om någon.
+SKRATT|Ljudet du kan göra när något är riktigt roligt.
+GLÄDJE|Känslan när något gör dig glad.
+FEST|När människor samlas för att fira.
+PAKET|En present inslagen i papper.
+KALAS|En fest du kan ha när du fyller år.
+TÅRTA|Något som ofta har ljus på ett födelsedagskalas.
+GLASS|En kall efterrätt som kan ätas i strut.
+KANEL|Kryddan som ger kanelbullar sin smak.
+HONUNG|Något sött som bin gör.
+SOCKER|Söta korn som används när du bakar.
+PEPPAR|En krydda som kan smaka starkt.
+MJÖLK|En vit dryck som bland annat kommer från kor.
+VATTEN|Det du kan dricka direkt från kranen.
+JUICE|Dryck som du till exempel kan pressa ur en apelsin.
+PIZZA|En platt deg med exempelvis tomatsås och ost på.
+PASTA|En matgrupp där makaroner och spaghetti ingår.
+GRÖT|Frukost du kan koka av havregryn.
+FLINGA|En liten tunn bit i frukostskålen, eller en enda snöbit.
+GURKA|Lång grön grönsak med ljus insida.
+TOMAT|En ofta röd frukt som passar i sallad eller sås.
+MOROT|En ofta orange rot som går att knapra på.
+BANAN|En lång, böjd frukt som oftast är gul.
+ÄPPLE|Frukt som kan vara röd eller grön och har kärnhus.|apple
+PÄRON|En frukt som brukar vara smal upptill och bred nedtill.
+CITRON|En gul frukt som smakar surt.
+MELON|En stor frukt som kan vara grön på utsidan och röd inuti.
+HALLON|Mjuka röda bär som består av många små kulor.
+PLOCKA|Det gör du när du tar bär från busken och lägger dem i en hink.
+GRILLA|Laga mat över glöd.
+FISKA|Försöka få napp med ett spö.
+SIMMA|Förflytta sig i vatten med armar och ben.
+DYKA|Hoppa i vatten med huvudet först.
+SPARKA|Träffa något med foten.
+KASTA|Skicka iväg till exempel en boll med handen.
+HOPPA|Lyfta från marken med ett språng.
+CYKLA|Ta dig fram på två hjul genom att trampa.
+CYKEL|Ett fordon med två hjul och trampor.
+HJÄLM|Den skyddar huvudet när du till exempel cyklar.
+SKIDOR|Långa brädor du spänner fast på fötterna för att glida på snö.
+PULKA|Den kan du åka i nerför en snöbacke.
+TENNIS|Sport där du slår en liten boll över ett nät med racket.
+RACKET|Det håller du i handen när du spelar tennis.
+KÄGLA|Den välter du med klotet i bowling.
+DRAKE|Något med svans som kan flyga i ett snöre.
+PANDA|Ett svartvitt djur som äter bambu.
+ZEBRA|Ett randigt djur som liknar en häst.
+LEJON|Ett stort kattdjur där hanen brukar ha man.
+TIGER|Ett stort kattdjur med mörka ränder.
+GIRAFF|Ett djur med mycket lång hals.
+BJÖRN|Ett stort, lurvigt skogsdjur som kan sova i ett ide.|bear
+RÅTTA|Ett djur som liknar en stor mus.
+UTTER|Ett lekfullt djur som simmar bra och äter fisk.
+DELFIN|Ett havsdjur som kan hoppa högt över vattenytan.
+FLUGA|En vanlig flygande insekt som surrar.
+MYGGA|En liten insekt som kan ge kliande bett.
+HUMLA|En rund, lurvig insekt som samlar nektar.
+GRODA|Ett djur som kväker och kan hoppa långt.
+PADDA|Ett groddjur med knottrig hud.
+SNIGEL|Ett långsamt djur som lämnar ett slemmigt spår.
+SNÄCKA|Ett djur som bär ett hårt, snurrat skal.
+KRABBA|Ett djur med klor som ofta går åt sidan.
+UGGLA|En fågel med stora ögon som ofta är vaken på natten.
+KRÅKA|En grå och svart fågel som kan leta mat på en gräsmatta.
+DUVA|En fågel som ofta syns på torg och kan kuttra.
+FÅGEL|Ett djur med näbb, vingar och fjädrar.
+SVALA|En snabb fågel med kluven stjärt.
+FJÄDER|En av de lätta delar som täcker en fågels vinge.
+VINGE|Den fäller en fågel ut för att flyga.
+SVANS|Den viftar hunden med när den är glad.
+BLOMMA|Den växer på en stjälk och har ofta färgade kronblad.|flower
+BLAD|Den platta, ofta gröna delen av en växt.
+BUSKE|En växt med många grenar från marken.
+BJÖRK|Ett träd med vit stam och mörka märken.
+LÖNN|Trädet vars frön ofta snurrar som små propellrar när de faller.
+MOSSA|Grön, mjuk växt som ofta täcker stenar i skogen.
+SVAMP|Den kan ha hatt och fot och växa i skogen.
+KOTTE|Den sitter på barrträd och innehåller frön.
+SKOG|En plats med många träd.
+VÅGOR|De går upp och ner på vattnet när det blåser.
+STRAND|Där möter marken havet eller sjön.
+FLICKA|Ett annat ord för tjej.
+VINTER|Årstiden som i Sverige ofta är kallast.
+SOMMAR|Årstiden då många har långt lov och badar ute.
+HÖST|Årstiden då många löv blir gula och faller.
+DIMMA|Som ett moln vid marken som gör det svårt att se.
+HAGEL|Små isbitar som faller från molnen.
+STORM|Väldigt kraftig vind.
+DUNDER|Ett starkt mullrande ljud som åskan kan göra.
+BLIXT|En kort ljus strimma på himlen under ett oväder.
+MORGON|Tiden när de flesta vaknar och äter frukost.
+KVÄLL|Tiden efter dagen, före natten.
+LUNCH|Maten många äter mitt på dagen.
+SKUGGA|Den mörka formen som blir när något står i vägen för ljuset.
+[difficult]
+RYMDSKEPP|Ett fordon som kan flyga genom rymden.
+ASTRONAUT|En person som utbildats för att resa i rymden.
+STJÄRNA|Solen är en sådan.
+STJÄRNFALL|Ett kort ljusstreck när en stenbit brinner i jordens luft.
+MÅNLANDNING|När ett rymdfordon går ner på månens yta.
+RYMDHJÄLM|Det skyddar huvudet och håller kvar luften när du är utanför ett rymdskepp.
+RYMDDRÄKT|Kläderna en astronaut använder utanför rymdskeppet.
+TELESKOP|Ett instrument som gör att du kan se långt ut i rymden.
+SATELLIT|Något som kretsar runt en planet, till exempel för att ta bilder.
+JORDKLOTET|Hela vår planet när vi tänker på den som ett runt klot.
+REGNBÅGE|En båge av färger som kan synas när solen lyser och det regnar.
+SNÖGUBBE|En figur du kan rulla ihop och ge en morot till näsa.
+SNÖFLINGA|En enda bit av snön som ofta har spetsar.
+SNÖBOLL|En rund klump som du kramar ihop av snö.
+VATTENFALL|Där vatten rinner över en kant och faller ner.
+VATTENPÖL|En liten samling vatten som kan ligga kvar efter regn.
+VATTENDROPPE|En liten rund bit vatten som kan hänga under kranen.
+MOLNTUSS|Ett litet fluffigt moln.
+SOLSTRÅLE|En strimma ljus från solen.
+SOLUPPGÅNG|När solen visar sig vid horisonten på morgonen.
+SOLNEDGÅNG|När solen försvinner vid horisonten på kvällen.
+ÅSKMOLN|Ett moln där blixtar kan bildas.
+VINDPUST|En kort blåst som snabbt går över.
+GLACIÄR|En väldig massa is som rör sig mycket långsamt.
+SANDSTRAND|En kust där marken består av mjuka, små korn.
+SNÄCKSKAL|Det hårda huset en snäcka bär med sig.
+HAVSBOTTEN|Marken långt nere under havets yta.
+SJÖSTJÄRNA|Ett havsdjur som ofta har fem armar.
+SKÖLDPADDA|Ett långsamt djur med hårt skal på ryggen.
+BLÄCKFISK|Ett havsdjur med flera armar som kan spruta bläck.
+KROKODIL|Ett stort djur med lång nos som smyger i vattnet.
+PINGVIN|En fågel som inte flyger men är skicklig på att simma.
+FLADDERMUS|Ett litet flygande däggdjur som ofta är ute på natten.
+IGELKOTT|Ett djur med taggar som rullar ihop sig när det blir rädd.
+EKORREN|Djuret med yvig svans som klättrar i träd och äter nötter.
+KANINEN|Djuret som har långa öron och kan bo i en kaninbur.|rabbit
+ELEFANT|Ett jättestort landdjur med snabel.
+NOSHÖRNING|Ett stort djur med horn på nosen.
+FJÄRILEN|Insekten med stora vingar som en gång var en larv.
+NYCKELPIGA|En liten ofta röd skalbagge med svarta prickar.
+TROLLSLÄNDA|En insekt med lång kropp och två par vingar som ofta flyger nära vatten.
+SKALBAGGE|En insekt med hårda vingar som täcker ryggen.
+MASKROS|En gul blomma vars frön du kan blåsa iväg.
+SOLROSEN|Den höga blomman med gul cirkel och många frön i mitten.
+JORDGUBBE|Ett rött sommarbär med små frön på utsidan.
+SMULTRON|Ett litet rött bär som liknar en jordgubbe.
+ÄPPELTRÄD|Trädet där röda eller gröna frukter med kärnhus växer.
+EKOLLON|Den lilla nöt som kommer från en ek.
+SKOGSSTIG|En smal väg att gå på mellan träden.
+LEKPLATS|Plats där du kan hitta till exempel gungor och rutschkanor.
+RUTSCHKANA|Den klättrar du upp till för att åka ner sittande.
+SANDLÅDA|Där kan du gräva och bygga små sandslott.
+GUNGSTOL|En stol som rör sig fram och tillbaka när du sitter på den.
+RYGGSÄCK|En väska som du bär med två remmar på ryggen.
+VATTENFLASKA|Den kan du ta med för att dricka när du är törstig.
+PENNSKRIN|En liten väska eller låda för pennor och sudd.
+BLYERTSPENNA|Penna vars grå streck du kan sudda.
+RITBLOCK|Många papper som sitter ihop och som du kan rita i.
+SKOLGÅRD|Platsen utanför skolan där du brukar ha rast.
+KLASSRUM|Rummet där en klass har många av sina lektioner.
+BOKHYLLA|En möbel där böcker kan stå på rad.
+BERÄTTELSE|Något med en början och ett slut som du kan läsa eller lyssna på.
+BIBLIOTEK|En plats där du kan låna böcker.
+SAGOBOK|En bok som kan innehålla berättelser om troll och jättar.
+MÅLARBOK|En bok med bilder som du själv kan färglägga.
+TIDNING|Något av papper eller på skärm där du kan läsa nyheter.
+TVÄTTMASKIN|Den snurrar och tvättar dina kläder.
+HANDDUK|Den torkar du händerna eller kroppen med.
+TANDBORSTE|Den håller tänderna rena.
+TANDKRÄM|Det du klämmer ut ur en tub och lägger på tandborsten.
+GUMMISTÖVEL|En sko med högt skaft som håller foten torr i en pöl.
+REGNJACKA|En jacka som håller dig torr när det regnar.
+PARAPLY|Du fäller upp det för att skydda dig mot regnet.
+VINTERMÖSSA|Ett varmt plagg som skyddar öronen när det är kallt.
+SKRIDSKO|En sko med skena som du åker med på is.
+FOTBOLL|En sport där du sparkar en boll mot mål.
+FOTBOLLSMÅL|En ställning med nät som du sparkar in bollen i.
+HANDBOLL|En sport där du passar en boll med händerna och försöker göra mål.
+BASKETBOLL|Den studsar du och kastar genom en korg.
+TENNISBOLL|En liten, ofta gul boll som du slår med racket.
+BOWLINGKLOT|Ett tungt klot som rullar mot käglor.
+HOPPREP|Ett snöre med handtag som du svingar och hoppar över.
+SIMGLASÖGON|Dem kan du ha för att se bättre under vattnet.
+CYKELHJÄLM|Den skyddar huvudet när du trampar iväg på två hjul.
+CYKELPUMP|Den fyller cykelns däck med luft.
+TUNNELBANA|Ett tåg som i en stad ofta går under marken.
+BRANDBIL|Fordonet som brandmän åker i till en brand.
+AMBULANS|Fordonet som kan hämta någon som behöver vård snabbt.
+FLYGPLAN|Det har vingar och kan ta passagerare högt upp i luften.
+HELIKOPTER|Ett fordon som har en stor snurrande rotor i stället för vingar.
+SKOTTKÄRRA|En vagn med ett hjul som du skjuter framför dig.
+PANNKAKA|En platt rätt du kan steka i panna och äta med sylt.
+KANELBULLE|En söt rund bulle som ofta har pärlsocker och luktar kanel.
+SMÖRGÅS|En brödskiva med något gott på.
+KÖTTBULLE|En liten rund bit stekt färs som ofta äts med potatis eller pasta.
+POTATIS|Knölar som växer under marken och kan bli mos.
+MAKARONER|Små pastabitar som ofta är böjda.
+SPAGETTI|Långa, tunna strån av pasta.
+FRUKTSALLAD|Skurna bitar av olika frukter blandade i en skål.
+MATSÄCK|Mat som du packar och tar med på en utflykt.
+[veryDifficult]
+ROBOTEN FLYGER HEM
+VI BYGGER EN RAKET
+RAKETEN ÅKER UPP
+JORDEN ÄR RUND
+SOLEN LYSER STARKT
+MÅNEN LYSER IGEN
+STJÄRNORNA GLITTRAR I NATT
+VI SER EN STJÄRNA
+JAG SER MÅNEN
+RYMDSKEPPET ÄR REDO
+HUNDEN VIFTAR PÅ SVANSEN
+KATTEN SOVER GOTT
+HÄSTEN SPRINGER FORT
+EN MUS ÄTER OST
+KANINEN HOPPAR HÖGT
+EN FÅGEL SJUNGER
+ANKAN SIMMAR I DAMMEN
+BJÖRNEN SOVER I IDET
+SNIGELN KRYPER SAKTA
+MYRORNA GÅR PÅ RAD
+VI BAKAR EN TÅRTA
+GLASSEN SMAKAR JORDGUBB
+JAG DRICKER VATTEN
+SAFTEN ÄR KALL
+MAJSEN POPPAR I GRYTAN
+ÄPPLET ÄR GRÖNT
+BRÖDET DOFTAR GOTT
+VI DELAR PÅ PIZZAN
+MORMOR STEKER PANNKAKOR
+JAG ÄTER ETT PÄRON
+VI TAR EN RAST
+JAG LÄSER EN BOK
+PENNAN LIGGER PÅ BORDET
+JAG RITAR EN HÄST
+LÄRAREN SKRIVER PÅ TAVLAN
+JAG RÄKNAR TILL TIO
+VI SJUNGER EN SÅNG
+JAG PACKAR MIN VÄSKA
+VI BYGGER ETT TORN
+TÄRNINGEN VISAR SEX
+JAG KAN HOPPA REP
+VI SPELAR FOTBOLL
+BOLLEN RULLAR IVÄG
+JAG CYKLAR TILL SKOLAN
+VI BADAR I SJÖN
+DET SNÖAR UTE
+VINDEN BLÅSER HÅRT
+REGNET SMATTRAR MOT TAKET
+LÖVEN FALLER TILL MARKEN
+DET LUKTAR REGN.

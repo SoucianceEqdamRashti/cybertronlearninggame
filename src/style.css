@@ -110,7 +110,8 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 #listen svg { vertical-align: middle; }
 .steps { grid-column: 2; display: flex; gap: 8px; }
 .steps i { width: 12px; height: 12px; background: #7368aa; border-radius: 8px; }
-[data-step=language] i:first-child, [data-step=difficulty] i:nth-child(2), [data-step=character] i:last-child {
+[data-step=language] i:first-child, [data-step=difficulty] i:nth-child(2), [data-step=character] i:nth-child(3),
+[data-step=game] i:last-child {
   background: #77f2ff; width: 30px;
 }
 .brand {
@@ -121,7 +122,12 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 }
 #question { outline: none; letter-spacing: -.04em; margin-bottom: clamp(24px,6vh,60px); }
 #choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px,2vw,20px); }
-[data-step=language] #choices { max-width: 580px; margin: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-step=language] #choices, [data-step=game] #choices {
+  max-width: 680px;
+  margin: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-step=language] #choices { max-width: 580px; }
 #choices button {
   display: flex;
   flex-direction: column;
@@ -161,6 +167,13 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   #choices button { min-height: 98px; gap: 6px; padding: 6px; font-size: 1rem; }
   #choices canvas, #choices svg { width: 72px; }
   #choices:has(:nth-child(5)) { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
+[data-step=game] #choices button { justify-content: flex-start; padding: 10px 8px 16px; }
+[data-step=game] #choices canvas { width: 100%; max-width: 304px; border-radius: 12px; filter: none; }
+[data-step=game] #choices button:last-child { border-color: #69e5d7; }
+@media (max-width: 410px) {
+  [data-step=game] #choices { max-width: 300px; grid-template-columns: 1fr; }
+  [data-step=game] #choices button { min-height: 0; gap: 7px; }
 }
 
 #change-round { max-width: 95vw; border: 2px solid #88ebff; border-radius: 20px; background: #211a37; color: white; text-align: center; }

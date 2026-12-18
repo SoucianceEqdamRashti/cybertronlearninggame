@@ -1,10 +1,12 @@
-import { onboarding, instruction, welcomeCopy } from './onboarding';
+import { onboarding, instruction, welcomeCopy, type Choice } from './onboarding';
 import { briefing, ready, replay, showMission } from './mission';
 import Phaser from 'phaser';
 import { AlphabetHuntPractice } from './alphabet-hunt';
 import { createAudioOutput } from './audio-output';
 import { Campaign } from './campaign';
 import { renderCampaignMenu, type LevelSelection } from './campaign-menu';
+import { createRescueView } from './energon/view';
+import { gamePickerCopy } from './game-cards';
 import type { AudioLevels } from './local-save';
 import { locales, type Language } from './locale';
 import {
@@ -23,6 +25,7 @@ import bumpSound from './sounds/patrol-bump.wav';
 import './style.css';
 
 const tileSize = 32;
+const mazeScreen = document.querySelector<HTMLElement>('main')!;
 const status = document.querySelector('#status')!;
 const settings = document.querySelector<HTMLDetailsElement>('#settings')!;
 const settingsLabel = document.querySelector<HTMLElement>('#settings-label')!;
@@ -162,7 +165,7 @@ function showLanguage() {
   const copy = locales[practice.language];
   document.documentElement.lang = practice.language;
   const labels = welcomeCopy[practice.language];
-  document.querySelector('#home')!.setAttribute('aria-label', labels.back);
+  document.querySelector('#home')!.setAttribute('aria-label', gamePickerCopy[practice.language].back);
   settingsLabel.setAttribute('aria-label', labels.settings);
   document.querySelector('#district')!.textContent = copy.campaign.worlds[campaign.state.world];
   document.querySelector('#mission-title')!.textContent = copy.campaign.modes[campaign.state.mode];
@@ -392,7 +395,7 @@ function simulate() {
   const now = performance.now();
   const elapsed = Math.max(0, now - lastFrame);
   lastFrame = now;
-  if (paused || changeDialog.open || document.hidden || !scene.sys.isActive() || round.status === 'complete') return;
+  if (mazeScreen.hidden || paused || changeDialog.open || document.hidden || !scene.sys.isActive() || round.status === 'complete') return;
   movement.advance(Math.min(100, elapsed) * speedFactors[speed], () => round, step, () => {
     round = { ...round, player: startingRound.player, status: 'bumped' };
     clearMovementInput();
@@ -482,6 +485,7 @@ function arrow(event: KeyboardEvent) {
   return directions.find(value => event.key === `Arrow${value[0].toUpperCase()}${value.slice(1)}`);
 }
 window.addEventListener('keydown', event => {
+  if (mazeScreen.hidden) return;
   if (event.target instanceof Node && settings.contains(event.target) && settings.open) return;
   const direction = arrow(event);
   if (!direction || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -489,6 +493,7 @@ window.addEventListener('keydown', event => {
   if (!event.repeat) input(direction, true);
 });
 window.addEventListener('keyup', event => {
+  if (mazeScreen.hidden) return;
   const direction = arrow(event);
   if (direction) {
     simulate();
@@ -651,7 +656,31 @@ pauseButton.addEventListener('click', () => {
   settingsLabel.focus();
 });
 briefing.hidden = true;
-const showChoices = onboarding(campaign.state, (language, choice) => {
+const rescue = createRescueView(document.querySelector<HTMLElement>('#energon')!, returnToGames);
+let mazeChoice: (Choice & { language: Language }) | undefined;
+
+function openMaze(language: Language, choice: Choice) {
+  const resume = mazeChoice?.language === language && mazeChoice.speed === choice.speed && mazeChoice.avatar === choice.avatar;
+  const open = () => {
+    picker.hide();
+    mazeScreen.hidden = false;
+    if (resume) {
+      lastFrame = performance.now();
+      startMusic();
+      if (!briefing.hidden) ready.focus({ preventScroll: true });
+      else if (round.status === 'complete') again.focus({ preventScroll: true });
+      else replay.focus({ preventScroll: true });
+    } else {
+      mazeChoice = { language, ...choice };
+      startMaze(language, choice);
+    }
+    window.scrollTo(0, 0);
+  };
+  if (mazeChoice && !resume && needsConfirmation()) confirmChange(language, open);
+  else open();
+}
+
+function startMaze(language: Language, choice: Choice) {
   if (language !== practice.language) practice.changeLanguage(language);
   speed = choice.speed;
   playStyle = speed === 'slow' ? 'relaxed' : 'arcade';
@@ -662,22 +691,30 @@ const showChoices = onboarding(campaign.state, (language, choice) => {
   });
   resetRound();
   void playPrompt();
-  window.scrollTo(0, 0);
+}
+
+const picker = onboarding(campaign.state, (game, language, choice) => {
+  if (game === 'maze') {
+    openMaze(language, choice);
+  } else {
+    picker.hide();
+    rescue.show(language, choice.speed, choice.avatar, choice.avatar === 'repair' ? campaign.state.form : 'standard');
+  }
 }, source => {
   if (source) void playPrompt(source);
   else stopAudio();
-}, () => audioLevels.speech > 0, (language, play) => {
-  if (needsConfirmation()) confirmChange(language, play);
-  else play();
-});
+}, () => audioLevels.speech > 0);
 
-document.querySelector('#home')!.addEventListener('click', () => {
+function returnToGames() {
+  mazeScreen.hidden = true;
+  rescue.hide();
   settings.open = false;
   clearMovementInput();
-  paused = movement.paused = true;
   musicOutput.stop(false);
-  showChoices(practice.language);
-});
+  picker.showGames();
+}
+
+document.querySelector('#home')!.addEventListener('click', returnToGames);
 document.addEventListener('pointerdown', event => {
   if (settings.open && event.target instanceof Node && !settings.contains(event.target)) settings.open = false;
 });
