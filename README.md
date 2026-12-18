@@ -3,8 +3,10 @@
 ## Start playing
 
 1. Tap the Swedish or British flag.
-2. Pick **Easy / Lätt**, **Normal**, **Difficult / Svår** or **Very Difficult / Mycket svår**, then choose your hero.
-3. Pick **Maze / Labyrint** or **Energon Rescue / Energonräddningen**. Use the back button in either game to return to the game picker with your choices.
+2. Pick **Maze / Labyrint** or **Energon Rescue / Energonräddningen**.
+3. Pick **Easy / Lätt**, **Normal**, **Difficult / Svår** or **Very Difficult / Mycket svår**, then choose your hero to start.
+
+Use the back button in either game to return to the game picker with your choices. Select a game to play with the same choices, or use **Change difficulty or hero** to update them.
 
 ## Maze
 

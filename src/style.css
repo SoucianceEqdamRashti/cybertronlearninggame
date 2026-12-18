@@ -110,8 +110,8 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 #listen svg { vertical-align: middle; }
 .steps { grid-column: 2; display: flex; gap: 8px; }
 .steps i { width: 12px; height: 12px; background: #7368aa; border-radius: 8px; }
-[data-step=language] i:first-child, [data-step=difficulty] i:nth-child(2), [data-step=character] i:nth-child(3),
-[data-step=game] i:last-child {
+[data-step=language] i:first-child, [data-step=game] i:nth-child(2), [data-step=difficulty] i:nth-child(3),
+[data-step=character] i:last-child {
   background: #77f2ff; width: 30px;
 }
 .brand {
@@ -171,6 +171,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 [data-step=game] #choices button { justify-content: flex-start; padding: 10px 8px 16px; }
 [data-step=game] #choices canvas { width: 100%; max-width: 304px; border-radius: 12px; filter: none; }
 [data-step=game] #choices button:last-child { border-color: #69e5d7; }
+#change-choice { margin-top: 20px; }
 @media (max-width: 410px) {
   [data-step=game] #choices { max-width: 300px; grid-template-columns: 1fr; }
   [data-step=game] #choices button { min-height: 0; gap: 7px; }

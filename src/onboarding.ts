@@ -9,12 +9,12 @@ export const welcomeCopy = {
   'en-GB': {
     difficulty: 'How hard?', character: 'Choose your hero', back: 'Back',
     levels: ['Easy', 'Normal', 'Difficult', 'Very Difficult'], listen: 'Listen', next: 'Next',
-    settings: 'Settings', learning: 'Learning',
+    settings: 'Settings', learning: 'Learning', changeChoice: 'Change difficulty or hero',
   },
   'sv-SE': {
     difficulty: 'Hur svårt?', character: 'Välj din hjälte', back: 'Tillbaka',
     levels: ['Lätt', 'Normal', 'Svår', 'Mycket svår'], listen: 'Lyssna', next: 'Nästa',
-    settings: 'Inställningar', learning: 'Övningar',
+    settings: 'Inställningar', learning: 'Övningar', changeChoice: 'Ändra svårighet eller hjälte',
   },
 };
 
@@ -34,6 +34,9 @@ export function instruction(language: Language, cue: 'difficulty' | 'character' 
 }
 
 export type Choice = { speed: Speed; avatar: Avatar };
+const previousStep = { game: 'language', difficulty: 'game', character: 'difficulty' } as const;
+type Step = 'language' | keyof typeof previousStep;
+
 export function onboarding(state: CampaignCheckpoint,
   start: (game: GameChoice, language: Language, choice: Choice) => void,
   narrate: (source?: string) => void, speechEnabled: () => boolean) {
@@ -42,9 +45,11 @@ export function onboarding(state: CampaignCheckpoint,
   const choices = document.querySelector<HTMLElement>('#choices')!;
   const back = document.querySelector<HTMLButtonElement>('#previous')!;
   const listen = document.querySelector<HTMLButtonElement>('#listen')!;
+  const changeChoice = document.querySelector<HTMLButtonElement>('#change-choice')!;
   let language: Language = 'en-GB';
+  let game: GameChoice = 'maze';
   let speed: Speed = 'slow';
-  let avatar: Avatar = 'repair';
+  let choice: Choice | undefined;
 
   function card(label: string, action: () => void) {
     const button = document.createElement('button');
@@ -54,7 +59,7 @@ export function onboarding(state: CampaignCheckpoint,
     return button;
   }
 
-  function show(step: 'language' | 'difficulty' | 'character' | 'game') {
+  function show(step: Step) {
     narrate();
     panel.hidden = false;
     panel.dataset.step = step;
@@ -64,15 +69,19 @@ export function onboarding(state: CampaignCheckpoint,
     back.hidden = step === 'language';
     listen.hidden = back.hidden || step === 'game' || !speechEnabled();
     back.textContent = '← ' + copy.back;
-    back.onclick = () => show(step === 'game' ? 'character' : step === 'character' ? 'difficulty' : 'language');
+    back.onclick = step === 'language' ? null : () => show(previousStep[step]);
     listen.setAttribute('aria-label', copy.listen);
     listen.onclick = () => narrate(instruction(language, step === 'character' ? step : 'difficulty'));
+    changeChoice.hidden = step !== 'game' || !choice;
+    changeChoice.textContent = copy.changeChoice;
+    changeChoice.onclick = () => show('difficulty');
     if (step === 'language') {
       title.textContent = 'Språk / Language';
       for (const id of ['sv-SE', 'en-GB'] as const) {
         const button = card(id === 'sv-SE' ? 'Svenska' : 'English', () => {
           language = id;
-          show('difficulty');
+          choice = undefined;
+          show('game');
         });
         button.lang = id;
         button.insertAdjacentHTML('afterbegin', `<svg aria-hidden="true" viewBox="0 0 60 36">${flags[id]}</svg>`);
@@ -95,16 +104,20 @@ export function onboarding(state: CampaignCheckpoint,
         if (!avatarAvailable(hero, state.cleared)) continue;
         const label = hero === 'repair' ? 'Robot' : locales[language].campaign.heroes[hero];
         card(label, () => {
-          avatar = hero;
-          show('game');
+          choice = { speed, avatar: hero };
+          start(game, language, choice);
         }).prepend(portrait(hero, hero === 'repair' ? state.form : 'standard'));
       }
     } else {
       const games = gamePickerCopy[language];
       title.textContent = games.title;
-      for (const game of ['maze', 'energon'] as const) {
-        card(games[game], () => start(game, language, { speed, avatar }))
-          .prepend(gameCardArt(game, avatar, avatar === 'repair' ? state.form : 'standard'));
+      const avatar = choice?.avatar ?? 'repair';
+      for (const selectedGame of ['maze', 'energon'] as const) {
+        card(games[selectedGame], () => {
+          game = selectedGame;
+          if (choice) start(game, language, choice);
+          else show('difficulty');
+        }).prepend(gameCardArt(selectedGame, avatar, avatar === 'repair' ? state.form : 'standard'));
       }
     }
     title.focus();

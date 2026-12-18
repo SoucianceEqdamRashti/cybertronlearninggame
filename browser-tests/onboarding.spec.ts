@@ -1,6 +1,35 @@
 import { expect, test } from '@playwright/test';
 import { chooseHero, openLearning, openSettings } from './start';
 
+test('selects language, game, difficulty and character in order', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Svenska' }).click();
+  await expect(page.getByRole('heading', { name: 'Välj ett spel' })).toBeVisible();
+  await page.getByRole('button', { name: 'Energonräddningen', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Hur svårt?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Välj din hjälte' })).toBeVisible();
+
+  for (const heading of ['Hur svårt?', 'Välj ett spel', 'Språk / Language']) {
+    await page.locator('#previous').click();
+    await expect(page.getByRole('heading', { name: heading })).toBeFocused();
+  }
+});
+
+test('updates shared difficulty and hero from the game picker', async ({ page }) => {
+  await page.goto('/');
+  await chooseHero(page);
+  await page.getByRole('button', { name: 'Game selection' }).click();
+  await page.getByRole('button', { name: 'Change difficulty or hero' }).click();
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova', exact: true }).click();
+  await expect(page.locator('#maze canvas')).toHaveJSProperty('width', 15 * 32);
+  await page.getByRole('button', { name: 'Game selection' }).click();
+  await page.getByRole('button', { name: 'Energon Rescue', exact: true }).click();
+  await expect(page.locator('.energon-hero canvas')).toHaveAttribute('data-avatar', 'nova');
+  await expect(page.getByText('7 misses left')).toBeVisible();
+});
+
 for (const [label, columns, rows] of [
   ['Easy', 13, 9], ['Normal', 15, 11],
   ['Difficult', 17, 13], ['Very Difficult', 19, 14],
@@ -35,10 +64,10 @@ test('reloading ignores earlier saves and offers the maze from the game picker',
   await expect(page.getByRole('heading', { name: 'Språk / Language' })).toBeVisible();
   await page.locator('#welcome [lang="sv-SE"]').click();
   await expect(page.getByRole('button', { name: 'Fortsätt' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Lätt', exact: true }).click();
-  await page.getByRole('button', { name: 'Nova', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Välj ett spel' })).toBeVisible();
   await page.getByRole('button', { name: 'Labyrint', exact: true }).click();
+  await page.getByRole('button', { name: 'Lätt', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Spela!' })).toHaveText('🚀');
   await expect(page.locator('#brief-replay')).toHaveText('B');
