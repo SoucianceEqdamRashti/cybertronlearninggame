@@ -45,8 +45,9 @@ async function leaveOneWord(page: Page, language: string, tier: string, answer: 
   return key;
 }
 
-async function chooseSettings(page: Page, language: string, difficulty: string, hero: string) {
+async function openRescue(page: Page, language: string, difficulty: string, hero: string) {
   await page.locator(`#welcome [lang="${language}"]`).click();
+  await page.getByRole('button', { name: language === 'sv-SE' ? 'Energonräddningen' : 'Energon Rescue', exact: true }).click();
   await page.getByRole('button', { name: difficulty, exact: true }).click();
   await page.getByRole('button', { name: hero, exact: true }).click();
 }
@@ -111,11 +112,13 @@ test('desktop plays the maze and both Rescue outcomes with the same settings on 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(pagesURL());
   await leaveOneWord(page, 'en-GB', 'normal', 'APPLE');
-  await chooseSettings(page, 'en-GB', 'Normal', 'Nova');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
   await expect(page.locator('#choices canvas')).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath('desktop-picker.png') });
   await page.getByRole('button', { name: 'Maze', exact: true }).click();
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova', exact: true }).click();
   await expect(page.locator('#maze canvas')).toHaveJSProperty('width', 15 * 32);
   await page.locator('#ready').click();
   await page.keyboard.press('ArrowRight');
@@ -211,8 +214,7 @@ test('1920×1080 uses the larger screen and Next word also works after a loss', 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto(pagesURL());
   const deckKey = await leaveOneWord(page, 'sv-SE', 'veryDifficult', 'LÄRAREN SKRIVER PÅ TAVLAN');
-  await chooseSettings(page, 'sv-SE', 'Mycket svår', 'Robot');
-  await page.getByRole('button', { name: 'Energonräddningen' }).click();
+  await openRescue(page, 'sv-SE', 'Mycket svår', 'Robot');
   const stage = (await page.locator('.energon-stage').boundingBox())!;
   const keyboard = (await page.locator('#energon-keyboard').boundingBox())!;
   const tile = (await page.locator('#energon-word [data-revealed]').first().boundingBox())!;
@@ -254,11 +256,13 @@ test.describe('narrow touchscreen', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(pagesURL());
     const storageKey = await leaveOneWord(page, 'sv-SE', 'easy', 'KATT');
-    await chooseSettings(page, 'sv-SE', 'Lätt', 'Lyra');
+    await page.getByRole('button', { name: 'Svenska', exact: true }).tap();
     await expect(page.getByRole('button', { name: 'Labyrint' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Välj ett spel' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('phone-picker.png') });
     await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    await page.getByRole('button', { name: 'Lätt', exact: true }).tap();
+    await page.getByRole('button', { name: 'Lyra', exact: true }).tap();
     await expect(page.locator('.energon-hero canvas')).toHaveAttribute('data-avatar', 'lyra');
     await expect(page.locator('html')).toHaveAttribute('lang', 'sv-SE');
     await expect(page.getByText('8 missar kvar')).toBeVisible();
@@ -297,8 +301,7 @@ test.describe('narrow touchscreen', () => {
     await expect(page.locator('#energon-fuel')).toHaveAttribute('aria-valuenow', '100');
     await page.screenshot({ path: testInfo.outputPath('phone-win.png') });
     await page.reload();
-    await chooseSettings(page, 'sv-SE', 'Lätt', 'Lyra');
-    await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    await openRescue(page, 'sv-SE', 'Lätt', 'Lyra');
     await expect(page.getByText(/Ledtråd:/)).toBeVisible();
     await expect(page.getByText('Ledtråd: Ett djur som jamar.')).toHaveCount(0);
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).seen, storageKey)).toHaveLength(1);
@@ -309,8 +312,7 @@ test.describe('narrow touchscreen', () => {
     const tones = await observeTones(page);
     await page.goto(pagesURL());
     await leaveOneWord(page, 'sv-SE', 'easy', 'KATT');
-    await chooseSettings(page, 'sv-SE', 'Lätt', 'Lyra');
-    await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    await openRescue(page, 'sv-SE', 'Lätt', 'Lyra');
     const sound = page.getByRole('button', { name: 'Ljud', exact: true });
     await expect(sound).toHaveText('Ljud på');
     await sound.tap();
@@ -322,8 +324,7 @@ test.describe('narrow touchscreen', () => {
     expect(await tones()).toHaveLength(0);
     await page.reload();
     await leaveOneWord(page, 'sv-SE', 'easy', 'KATT');
-    await chooseSettings(page, 'sv-SE', 'Lätt', 'Lyra');
-    await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    await openRescue(page, 'sv-SE', 'Lätt', 'Lyra');
     await expect(sound).toHaveText('Ljud av');
     await sound.tap();
     await swedishKey(page, 'ä');
@@ -340,8 +341,7 @@ test.describe('narrow touchscreen', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(pagesURL());
     await leaveOneWord(page, 'en-GB', 'veryDifficult', 'LINE UP, PLEASE!');
-    await chooseSettings(page, 'en-GB', 'Very Difficult', 'Robot');
-    await page.getByRole('button', { name: 'Energon Rescue' }).tap();
+    await openRescue(page, 'en-GB', 'Very Difficult', 'Robot');
     await expect(page.getByRole('button', { name: 'Show hint' })).toBeHidden();
     await expect(page.locator('.energon-word-group')).toHaveCount(3);
     await expect(page.locator('#energon-word')).toHaveText(/,.*!/);
@@ -361,8 +361,7 @@ test.describe('narrow touchscreen', () => {
     const failures = loadErrors(page);
     await page.goto(pagesURL());
     await leaveOneWord(page, 'sv-SE', 'veryDifficult', 'REGNET SMATTRAR MOT TAKET');
-    await chooseSettings(page, 'sv-SE', 'Mycket svår', 'Robot');
-    await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    await openRescue(page, 'sv-SE', 'Mycket svår', 'Robot');
     await page.evaluate(() => {
       Object.defineProperty(window, 'AudioContext', { get() { throw new Error('Audio unavailable'); } });
     });
