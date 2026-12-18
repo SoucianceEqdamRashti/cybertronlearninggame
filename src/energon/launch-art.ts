@@ -5,14 +5,16 @@ function pixelCanvas(width: number, height: number) {
   return canvas;
 }
 
-export function createLaunchpadArt() {
-  const canvas = pixelCanvas(256, 96);
+export function createLaunchpadArt(width = 256) {
+  const canvas = pixelCanvas(width, 96);
   const ctx = canvas.getContext('2d')!;
+  const edge = (width - 256) / 2;
   const sky = ctx.createLinearGradient(0, 0, 0, 74);
   sky.addColorStop(0, '#1b1744');
   sky.addColorStop(1, '#552863');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 256, 96);
+  ctx.fillRect(0, 0, width, 96);
+  ctx.translate(edge, 0);
   const rect = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -29,19 +31,21 @@ export function createLaunchpadArt() {
   const skyline = [[0, 36, 17], [16, 46, 17], [31, 26, 19], [49, 40, 20], [67, 45, 16], [82, 35, 18],
     [97, 52, 14], [111, 28, 19], [128, 40, 19], [148, 48, 16], [163, 40, 15], [177, 51, 15],
     [192, 34, 20], [210, 45, 13], [225, 28, 15], [239, 39, 17]];
-  for (const [index, [x, y, width]] of skyline.entries()) {
-    rect(index % 2 ? '#251e47' : '#31214e', x, y, width, 78 - y);
-    rect('#7e4588', x + 3, y - 2, width - 7, 2);
-    if (index % 4 === 2) rect('#945b9f', x + 8, y - 8, 1, 6);
-    for (let row = y + 6; row < 65; row += 6) {
-      rect(index % 3 ? '#754d91' : '#53a8b1', x + 4, row, 2, 2);
-      if (width > 14) rect('#965880', x + 9, row, 3, 1);
+  for (const offset of edge ? [-256, 0, 256] : [0]) {
+    for (const [index, [x, y, buildingWidth]] of skyline.entries()) {
+      rect(index % 2 ? '#251e47' : '#31214e', offset + x, y, buildingWidth, 78 - y);
+      rect('#7e4588', offset + x + 3, y - 2, buildingWidth - 7, 2);
+      if (index % 4 === 2) rect('#945b9f', offset + x + 8, y - 8, 1, 6);
+      for (let row = y + 6; row < 65; row += 6) {
+        rect(index % 3 ? '#754d91' : '#53a8b1', offset + x + 4, row, 2, 2);
+        if (buildingWidth > 14) rect('#965880', offset + x + 9, row, 3, 1);
+      }
     }
   }
 
-  rect('#171832', 0, 71, 256, 25);
-  rect('#515175', 0, 71, 256, 2);
-  rect('#303252', 0, 74, 256, 3);
+  rect('#171832', -edge, 71, width, 25);
+  rect('#515175', -edge, 71, width, 2);
+  rect('#303252', -edge, 74, width, 3);
   rect('#222746', 15, 51, 29, 22);
   rect('#434969', 18, 53, 26, 4);
   rect('#4ac6ca', 20, 59, 11, 5);
@@ -53,7 +57,7 @@ export function createLaunchpadArt() {
   rect('#38456a', 221, 47, 35, 4);
   rect('#459ba9', 225, 53, 19, 3);
   rect('#505475', 228, 62, 28, 5);
-  for (let x = 2; x < 256; x += 16) rect('#4b4164', x, 91, 8, 2);
+  for (let x = 2 - edge; x < width - edge; x += 16) rect('#4b4164', x, 91, 8, 2);
   return canvas;
 }
 

@@ -72,9 +72,43 @@ function loadErrors(page: Page) {
   return failures;
 }
 
+type Tone = { wave: OscillatorType; pitch?: number; finish?: number };
+type AudioProbe = Window & { rescueTones: Tone[] };
+
+async function observeTones(page: Page) {
+  await page.addInitScript(() => {
+    const observed = window as AudioProbe;
+    observed.rescueTones = [];
+    const pitches = new WeakMap<AudioParam, number>();
+    const finishes = new WeakMap<AudioParam, number>();
+    const setPitch = AudioParam.prototype.setValueAtTime;
+    const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (value, time) {
+      pitches.set(this, value);
+      return setPitch.call(this, value, time);
+    };
+    AudioParam.prototype.exponentialRampToValueAtTime = function (value, time) {
+      finishes.set(this, value);
+      return ramp.call(this, value, time);
+    };
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when?: number) {
+      observed.rescueTones.push({ wave: this.type, pitch: pitches.get(this.frequency), finish: finishes.get(this.frequency) });
+      start.call(this, when);
+    };
+  });
+  return () => page.evaluate(() => (window as AudioProbe).rescueTones);
+}
+
+async function swedishKey(page: Page, key: string) {
+  // Playwright's physical key map uses US keys. Dispatch the event a Swedish layout supplies.
+  await page.evaluate(key => { document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); }, key);
+}
+
 test('desktop plays the maze and both Rescue outcomes with the same settings on Pages', async ({ page }, testInfo) => {
   const failures = loadErrors(page);
-  await page.setViewportSize({ width: 1100, height: 900 });
+  const tones = await observeTones(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(pagesURL());
   await leaveOneWord(page, 'en-GB', 'normal', 'APPLE');
   await chooseSettings(page, 'en-GB', 'Normal', 'Nova');
@@ -96,6 +130,9 @@ test('desktop plays the maze and both Rescue outcomes with the same settings on 
   await expect(page.getByText(/Hint: A crisp fruit/)).toBeVisible();
   await expect.poll(() => page.locator('.energon-clue img').evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
+  expect((await page.locator('.energon-stage').boundingBox())!.width).toBeGreaterThan(1120);
+  const keyboard = (await page.locator('#energon-keyboard').boundingBox())!;
+  expect(keyboard.y + keyboard.height).toBeLessThanOrEqual(768);
   await page.screenshot({ path: testInfo.outputPath('desktop-round.png') });
 
   await letter(page, 'Z').click();
@@ -112,25 +149,57 @@ test('desktop plays the maze and both Rescue outcomes with the same settings on 
   await page.getByRole('button', { name: 'Game selection' }).click();
   await page.getByRole('button', { name: 'Energon Rescue' }).click();
   await expect(page.locator('#energon-path')).toHaveAttribute('data-misses', '1');
-  for (const key of 'BCDFGH') await page.keyboard.press(key);
-  await expect(page.locator('#energon-result')).toHaveText(/Boop!.*APPLE/);
-  await expect(page.locator('#energon-result')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused();
-  await expect(page.locator('#energon-word [data-revealed=true]')).toHaveCount(5);
-  await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
+  await page.keyboard.press('p');
+  for (const key of 'BCDFG') await page.keyboard.press(key);
+  const popup = page.getByRole('dialog');
+  await expect(popup).toBeHidden();
+  await page.keyboard.press('h');
+  await expect(letter(page, 'H')).toHaveText('H×');
+  await expect(page.locator('#energon-path')).toHaveAttribute('data-misses', '7');
+  expect(await popup.isVisible()).toBe(false);
+  await expect(page.locator('.energon-hero canvas')).toHaveCSS('animation-name', 'energon-boop');
+  await page.keyboard.press('a');
+  await expect(popup).toContainText('Boop!');
+  await expect(popup).toContainText('APPLE');
+  await expect(popup.getByText('Your letters')).toBeVisible();
+  await expect(popup.locator('[data-revealed=true]')).toHaveText(['P', 'P']);
+  await expect(popup.locator('[data-revealed=false]')).toHaveCount(3);
+  expect(await popup.evaluate(dialog => dialog.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('e');
+  await expect(popup).toBeVisible();
+  await expect(letter(page, 'A')).toHaveAttribute('data-guess', '');
+  await expect(letter(page, 'E')).toHaveAttribute('data-guess', '');
+  await expect(page.locator('#energon-fuel')).toHaveAttribute('aria-valuenow', '40');
   await expectPatrolAtEnd(page);
   await page.screenshot({ path: testInfo.outputPath('desktop-loss.png') });
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await popup.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('button', { name: 'Show hint' })).toBeVisible();
   await page.keyboard.press('p');
   await expect(letter(page, 'P')).toHaveText('P✓');
   await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '40');
-  for (const key of 'ALE') await page.keyboard.press(key);
-  await expect(page.locator('#energon-result')).toHaveText(/Liftoff!.*APPLE/);
-  await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '100');
+  for (const key of 'AL') await page.keyboard.press(key);
+  await expect(popup).toBeHidden();
+  await page.keyboard.press('e');
+  await expect(letter(page, 'E')).toHaveText('E✓');
+  await expect(page.locator('#energon-fuel')).toHaveAttribute('aria-valuenow', '100');
+  await expect(page.locator('.energon-ship')).toHaveCSS('animation-name', 'energon-liftoff');
+  await expect(popup).toContainText('Liftoff!');
+  await expect(popup).toContainText('APPLE');
+  await expect(popup.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await expect(popup.locator('[data-revealed=true]')).toHaveCount(5);
+  await expect.poll(tones).toHaveLength(12);
+  expect((await tones()).at(-1)?.wave).toBe('square');
   await page.screenshot({ path: testInfo.outputPath('desktop-win.png') });
-  await page.getByRole('button', { name: 'Next word' }).click();
+  const historyBeforeBack = await page.evaluate(() => localStorage.getItem('cybertron-learning-quest.energon.v1.en-GB.normal'));
+  await popup.getByRole('button', { name: /Games/ }).click();
+  await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('cybertron-learning-quest.energon.v1.en-GB.normal'))).toBe(historyBeforeBack);
+  await page.getByRole('button', { name: 'Energon Rescue' }).click();
+  await expect(popup).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
+  await page.getByRole('button', { name: 'Energon Rescue' }).click();
+  await popup.getByRole('button', { name: 'Next word' }).click();
   await page.getByRole('button', { name: 'Show hint' }).click();
   await expect(page.getByText(/Hint:/)).toBeVisible();
   await expect(page.getByText(/Hint: A crisp fruit/)).toHaveCount(0);
@@ -138,11 +207,50 @@ test('desktop plays the maze and both Rescue outcomes with the same settings on 
   expect(failures).toEqual([]);
 });
 
+test('1920×1080 uses the larger screen and Next word also works after a loss', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(pagesURL());
+  const deckKey = await leaveOneWord(page, 'sv-SE', 'veryDifficult', 'LÄRAREN SKRIVER PÅ TAVLAN');
+  await chooseSettings(page, 'sv-SE', 'Mycket svår', 'Robot');
+  await page.getByRole('button', { name: 'Energonräddningen' }).click();
+  const stage = (await page.locator('.energon-stage').boundingBox())!;
+  const keyboard = (await page.locator('#energon-keyboard').boundingBox())!;
+  const tile = (await page.locator('#energon-word [data-revealed]').first().boundingBox())!;
+  const key = (await letter(page, 'Å').boundingBox())!;
+  expect(stage.width).toBeGreaterThan(1650);
+  expect(stage.height).toBeGreaterThan(300);
+  expect(tile.height).toBeGreaterThan(55);
+  expect(key.height).toBeGreaterThan(70);
+  expect(keyboard.y + keyboard.height).toBeLessThanOrEqual(1080);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(1080);
+  await page.screenshot({ path: testInfo.outputPath('large-desktop.png') });
+
+  await page.setViewportSize({ width: 1366, height: 768 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(768);
+  await page.screenshot({ path: testInfo.outputPath('laptop-phrase.png') });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  for (const key of 'ÅÄÖ') await swedishKey(page, key);
+  await expect(letter(page, 'Å')).toHaveText('Å✓');
+  await expect(letter(page, 'Ä')).toHaveText('Ä✓');
+  await expect(letter(page, 'Ö')).toHaveText('Ö×');
+  for (const key of 'BCDFGH') await page.keyboard.press(key);
+  const popup = page.getByRole('dialog');
+  await expect(popup).toContainText('LÄRAREN SKRIVER PÅ TAVLAN');
+  await expect(popup.locator('[data-revealed=true]')).toHaveText(['Ä', 'Å']);
+  await popup.getByRole('button', { name: 'Nästa ord' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.locator('#energon-path')).toHaveAttribute('data-misses', '0');
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).last, deckKey))
+    .not.toBe('LÄRAREN SKRIVER PÅ TAVLAN');
+});
+
 test.describe('narrow touchscreen', () => {
   test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
 
   test('Swedish touch play shows a boop, retries KATT, launches, and remembers words on reload', async ({ page }, testInfo) => {
     const failures = loadErrors(page);
+    const tones = await observeTones(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(pagesURL());
     const storageKey = await leaveOneWord(page, 'sv-SE', 'easy', 'KATT');
@@ -162,9 +270,20 @@ test.describe('narrow touchscreen', () => {
     await page.screenshot({ path: testInfo.outputPath('phone-round.png') });
     await letter(page, 'T').tap();
     await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '50');
+    await letter(page, 'T').tap({ force: true });
+    await expect.poll(tones).toHaveLength(1);
     for (const key of 'ÅÄÖBCDEF') await letter(page, key).tap();
     await expect(letter(page, 'Å')).toHaveText('Å×');
-    await expect(page.locator('#energon-result')).toHaveText(/Boop!.*KATT/);
+    const popup = page.getByRole('dialog');
+    expect(await popup.isVisible()).toBe(true);
+    await expect(popup).toContainText('Boop!');
+    await expect(popup).toContainText('KATT');
+    await expect(popup.getByText('Dina bokstäver')).toBeVisible();
+    await expect(popup.locator('[data-revealed=true]')).toHaveText(['T', 'T']);
+    await expect.poll(tones).toHaveLength(9);
+    const [bleep, firstBonk] = await tones();
+    expect(bleep).toEqual({ wave: 'square', pitch: 520, finish: 955 });
+    expect(firstBonk).toEqual({ wave: 'sine', pitch: 210, finish: 90 });
     await expectPatrolAtEnd(page);
     await expect(page.locator('.energon-patrol')).toHaveCSS('transition-duration', '0s');
     await page.screenshot({ path: testInfo.outputPath('phone-loss.png') });
@@ -172,8 +291,10 @@ test.describe('narrow touchscreen', () => {
     await expect(page.getByText('Ledtråd: Ett djur som jamar.')).toBeVisible();
     await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '0');
     for (const key of 'TAK') await letter(page, key).tap();
-    await expect(page.locator('#energon-result')).toHaveText(/Skeppet lyfte!.*KATT/);
-    await expect(page.getByRole('meter')).toHaveAttribute('aria-valuenow', '100');
+    expect(await popup.isVisible()).toBe(true);
+    await expect(popup).toContainText('Skeppet lyfte!');
+    await expect(popup).toContainText('KATT');
+    await expect(page.locator('#energon-fuel')).toHaveAttribute('aria-valuenow', '100');
     await page.screenshot({ path: testInfo.outputPath('phone-win.png') });
     await page.reload();
     await chooseSettings(page, 'sv-SE', 'Lätt', 'Lyra');
@@ -182,6 +303,37 @@ test.describe('narrow touchscreen', () => {
     await expect(page.getByText('Ledtråd: Ett djur som jamar.')).toHaveCount(0);
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).seen, storageKey)).toHaveLength(1);
     expect(failures).toEqual([]);
+  });
+
+  test('mute silences accepted guesses, survives reload and can be turned off', async ({ page }) => {
+    const tones = await observeTones(page);
+    await page.goto(pagesURL());
+    await leaveOneWord(page, 'sv-SE', 'easy', 'KATT');
+    await chooseSettings(page, 'sv-SE', 'Lätt', 'Lyra');
+    await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    const sound = page.getByRole('button', { name: 'Ljud', exact: true });
+    await expect(sound).toHaveText('Ljud på');
+    await sound.tap();
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    await letter(page, 'T').tap();
+    await swedishKey(page, 'å');
+    await expect(letter(page, 'T')).toHaveText('T✓');
+    await expect(letter(page, 'Å')).toHaveText('Å×');
+    expect(await tones()).toHaveLength(0);
+    await page.reload();
+    await leaveOneWord(page, 'sv-SE', 'easy', 'KATT');
+    await chooseSettings(page, 'sv-SE', 'Lätt', 'Lyra');
+    await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    await expect(sound).toHaveText('Ljud av');
+    await sound.tap();
+    await swedishKey(page, 'ä');
+    await swedishKey(page, 'ä');
+    await page.keyboard.press('ArrowDown');
+    await expect(letter(page, 'Ä')).toHaveText('Ä×');
+    await expect.poll(tones).toHaveLength(1);
+    await letter(page, 'K').click();
+    await expect.poll(tones).toHaveLength(2);
+    expect((await tones()).map(tone => tone.wave)).toEqual(['sine', 'square']);
   });
 
   test('a narrow very difficult phrase displays all word boundaries without breaking a word', async ({ page }) => {
@@ -201,5 +353,38 @@ test.describe('narrow touchscreen', () => {
       })),
     )).toEqual([{ slots: 4, rows: 1 }, { slots: 3, rows: 1 }, { slots: 7, rows: 1 }]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('a long Swedish phrase and its result stay within a narrow phone', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const failures = loadErrors(page);
+    await page.goto(pagesURL());
+    await leaveOneWord(page, 'sv-SE', 'veryDifficult', 'REGNET SMATTRAR MOT TAKET');
+    await chooseSettings(page, 'sv-SE', 'Mycket svår', 'Robot');
+    await page.getByRole('button', { name: 'Energonräddningen' }).tap();
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'AudioContext', { get() { throw new Error('Audio unavailable'); } });
+    });
+    const word = page.locator('#energon-word');
+    const groups = await word.locator('.energon-word-group').evaluateAll(words =>
+      words.map(word => ({
+        y: word.getBoundingClientRect().top,
+        rows: new Set([...word.children].map(slot => slot.getBoundingClientRect().top)).size,
+      })),
+    );
+    expect(groups.every(group => group.rows === 1)).toBe(true);
+    expect(new Set(groups.map(group => group.y)).size).toBeGreaterThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.screenshot({ path: testInfo.outputPath('narrow-phrase.png'), fullPage: true });
+    for (const key of 'RMBCDFHI') await page.keyboard.press(key);
+    await page.keyboard.press('J');
+    const popup = page.getByRole('dialog');
+    await expect(popup).toContainText('REGNET SMATTRAR MOT TAKET');
+    await expect(popup.locator('.energon-word-group')).toHaveCount(4);
+    await expect(popup.locator('[data-revealed=true]')).toHaveText(['R', 'M', 'R', 'R', 'M']);
+    expect(await popup.evaluate(dialog => dialog.scrollWidth)).toBeLessThanOrEqual((await popup.boundingBox())!.width);
+    expect(failures).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath('narrow-phrase-result.png') });
   });
 });
