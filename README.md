@@ -24,7 +24,7 @@ Choose the repair robot or one of three pop performers, **Nova**, **Lyra**, and 
 
 ## Energon Rescue
 
-Tap a letter or type it to fuel the ship. A correct guess reveals every copy of that letter. Each new miss moves the patrol bot one step. Fill the meter to launch, or get a friendly boop from the patrol bot when it arrives. **Try again** resets the same answer and **Next word** draws from the remaining answers.
+Tap a letter or type it to fuel the ship. A correct guess reveals every copy of that letter. Each new miss moves the patrol bot one step. Fill the meter to launch, or get a friendly boop from the patrol bot when it arrives. The result shows the answer and the letters you found. After a boop, **Try again** resets the same puzzle. **Next word** draws from the remaining answers after either outcome. Use the sound button to mute the letter effects. The game remembers your choice on this browser.
 
 Easy shows a clue and allows eight misses. Normal offers a hint button and allows seven misses, as do Difficult and Very Difficult. Difficulty increases from short words to longer words and then phrases.
 

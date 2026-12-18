@@ -1,14 +1,15 @@
 .energon {
-  width: min(100% - 24px, 740px);
+  width: min(100% - clamp(24px, 6vw, 112px), 1760px);
   margin: 0 auto;
   padding: 10px 0 max(16px, env(safe-area-inset-bottom));
   container-type: inline-size;
 }
 
-.energon-header { display: flex; align-items: center; gap: clamp(8px, 2vw, 18px); margin-bottom: 10px; }
+.energon-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(8px, 2vw, 22px); margin-bottom: 10px; }
 .energon-header button { flex: none; background: #242046; }
-.energon-header h1 { margin: 0; color: #b6f8ff; font-size: clamp(1.05rem, 3.8vw, 1.8rem); }
+.energon-header h1 { margin: 0; color: #b6f8ff; font-size: clamp(.95rem, 3.8vw, 2.45rem); overflow-wrap: anywhere; }
 .energon-header h1:focus { outline: none; }
+#energon-sound[aria-pressed=false] { color: #ffd19a; }
 
 .energon-stage {
   position: relative;
@@ -17,17 +18,18 @@
   border: 2px solid #665597;
   border-radius: 12px 12px 0 0;
   width: 100%;
-  aspect-ratio: 4 / 1;
-  min-height: 104px;
+  height: clamp(104px, 28cqw, 190px);
   background: #222041;
 }
 .energon-stage canvas, .energon-clue img { image-rendering: pixelated; }
-.energon-stage > canvas { position: absolute; width: 100%; height: 100%; }
-.energon-ship, .energon-hero, .energon-sparks { position: absolute; }
-.energon-ship { left: 80%; bottom: 23%; width: 15%; }
-.energon-hero { left: 69%; bottom: 21%; width: 10%; }
-.energon-stage :is(.energon-ship, .energon-hero, .energon-patrol) canvas { display: block; width: 100%; }
-.energon-path { position: absolute; left: 9%; right: 24%; bottom: 14%; }
+.energon-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
+.energon-stage > .energon-panorama { display: none; }
+.energon-ship, .energon-hero, .energon-sparks, .energon-tag-sparks { position: absolute; }
+.energon-ship { left: 86%; bottom: 23%; height: 60%; transform: translateX(-50%); }
+.energon-hero { left: 75%; bottom: 19%; height: 39%; transform: translateX(-50%); }
+.energon-stage :is(.energon-ship, .energon-hero) canvas { display: block; height: 100%; width: auto; }
+.energon-patrol canvas { display: block; width: 100%; height: auto; }
+.energon-path { position: absolute; left: 9%; right: 29%; bottom: 14%; }
 .energon-track { display: flex; justify-content: space-between; align-items: center; }
 .energon-track::before { content: ''; position: absolute; inset: 4px 0 auto; border-top: 2px dashed #b97b52; }
 .energon-track i { position: relative; width: 10px; height: 10px; border: 2px solid #ffc981; background: #392945; }
@@ -36,25 +38,33 @@
   position: absolute;
   left: var(--patrol-position);
   bottom: 6px;
-  width: 13%;
+  width: clamp(27px, 10cqw, 92px);
   transform: translateX(-50%);
   transition: left 180ms ease-out;
 }
-.energon-sparks { left: 87%; bottom: 24%; pointer-events: none; }
-.energon-sparks i { position: absolute; width: 5px; height: 5px; background: #f9d666; opacity: 0; }
+.energon-sparks { left: 86%; bottom: 24%; pointer-events: none; }
+.energon-tag-sparks { left: 73%; bottom: 34%; pointer-events: none; }
+:is(.energon-sparks, .energon-tag-sparks) i { position: absolute; width: 5px; height: 5px; background: #f9d666; opacity: 0; }
 .energon-sparks i:nth-child(2n) { background: #81f7ef; }
-.energon-stage[data-outcome=won] .energon-ship { animation: energon-liftoff 560ms ease-in both; }
-.energon-stage[data-outcome=won] .energon-hero { visibility: hidden; }
-.energon-stage[data-outcome=won] .energon-sparks i { animation: energon-spark 520ms ease-out both; }
-.energon-stage[data-outcome=lost] .energon-hero { animation: energon-boop 480ms 120ms ease-out both; }
+.energon-stage[data-outcome=won] :is(.energon-hero, .energon-ship) { visibility: hidden; }
+.energon-stage[data-ending][data-outcome=won] .energon-ship {
+  visibility: visible;
+  animation: energon-liftoff 480ms 180ms ease-in both;
+}
+.energon-stage[data-ending][data-outcome=won] .energon-sparks i { animation: energon-spark 400ms 185ms ease-out both; }
+.energon-stage[data-ending][data-outcome=lost] .energon-patrol { transition-duration: 260ms; }
+.energon-stage[data-ending][data-outcome=lost] .energon-patrol canvas { animation: energon-tag 210ms 240ms ease-out both; }
+.energon-stage[data-ending][data-outcome=lost] .energon-hero canvas { animation: energon-boop 325ms 245ms ease-out both; }
+.energon-stage[data-ending][data-outcome=lost] .energon-tag-sparks i { animation: energon-spark 285ms 255ms ease-out both; }
 
-@keyframes energon-liftoff { 0% { transform: translateY(0); } 100% { transform: translateY(-245%); opacity: 0; } }
+@keyframes energon-liftoff { to { transform: translate(-50%, -245%); opacity: 0; } }
 @keyframes energon-spark {
   0% { transform: translate(0, 0); opacity: 1; }
   65% { opacity: 1; }
   100% { transform: translate(var(--spark-x), var(--spark-y)); opacity: 0; }
 }
-@keyframes energon-boop { 35% { transform: translate(3px, -6px) rotate(9deg); } 65% { transform: translate(4px, 0); } }
+@keyframes energon-tag { 30% { transform: translateX(18%); } }
+@keyframes energon-boop { 35% { transform: translate(5px, -9px) rotate(9deg); } 65% { transform: translate(4px, 0); } }
 
 .energon-instruments {
   display: grid;
@@ -71,7 +81,7 @@
 }
 .energon-fuel > div:first-child { display: flex; justify-content: space-between; gap: 5px; color: #aef8e7; }
 .energon-meter {
-  height: 14px;
+  height: clamp(14px, 1.7cqw, 25px);
   margin-top: 3px;
   overflow: hidden;
   position: relative;
@@ -88,18 +98,18 @@
 .energon-misses { color: #ffd19a; }
 
 .energon-board { text-align: center; }
-.energon-instruction { margin: 12px 0 8px; color: #e6daf7; font-weight: 650; }
+.energon-instruction { margin: clamp(10px, 1.7svh, 18px) 0 8px; color: #e6daf7; font-size: clamp(1rem, 1.65cqw, 1.35rem); font-weight: 650; }
 .energon-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
 .energon-word-group { display: inline-flex; gap: clamp(2px, .7cqw, 5px); white-space: nowrap; }
 .energon-word-group > span {
   display: inline-grid;
   place-items: center;
   align-self: stretch;
-  font: 800 clamp(.95rem, 5.3cqw, 2rem) / 1.13 monospace;
+  font: 800 clamp(.95rem, min(5.3cqw, 4.1svh), 2.5rem) / 1.13 monospace;
 }
 .energon-word-group > [data-revealed] {
-  width: clamp(14px, 6.7cqw, 41px);
-  min-height: clamp(27px, 7.5cqw, 48px);
+  width: clamp(14px, 6.7cqw, 52px);
+  min-height: clamp(27px, min(7.5cqw, 7svh), 65px);
   border-bottom: 3px solid #8e7bb9;
   border-radius: 4px;
   background: #292243;
@@ -108,29 +118,53 @@
 
 .energon-round-message {
   display: grid;
-  min-height: 80px;
+  min-height: clamp(54px, 7svh, 74px);
   align-content: center;
   justify-items: center;
   gap: 4px;
   padding: 4px 0;
 }
+.energon-round-message:has(.energon-clue[hidden]) { min-height: clamp(12px, 2.4svh, 24px); }
 .energon-clue, .energon-actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .energon-clue { color: #eadff8; }
 .energon-clue img { width: 40px; height: 40px; object-fit: contain; }
 .energon-actions button { min-height: 44px; }
 #energon-next { color: #0e2732; background: #7cebd5; border-color: #97fbeb; }
 #energon-next:hover { background: #a4ffea; }
-.energon-stage[data-outcome=won] ~ .energon-board #energon-result { color: #9af4d6; }
-.energon-stage[data-outcome=lost] ~ .energon-board #energon-result { color: #ffdaaa; }
+#energon-result {
+  width: min(100% - 24px, 730px);
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 3vw, 32px);
+  border: 2px solid #7cebd5;
+  border-radius: 14px;
+  background: #211a37;
+  color: #fffaff;
+  box-shadow: 0 8px #11112b, 0 0 45px #101224aa;
+  text-align: center;
+  container-type: inline-size;
+}
+#energon-result::backdrop { background: #090c21bd; }
+#energon-result[data-outcome=lost] { border-color: #ffc981; }
+#energon-outcome { margin: 0 0 14px; color: #9af4d6; font-size: clamp(1.2rem, 4.5vw, 2rem); }
+#energon-outcome:focus { outline: none; }
+#energon-result[data-outcome=lost] h2 { color: #ffdaaa; }
+.energon-answer, .energon-attempt-label { color: #e1d7f0; font-weight: 700; }
+.energon-answer { display: grid; gap: 5px; margin-bottom: 18px; }
+.energon-answer strong { color: #fffaff; font: 800 clamp(1.2rem, 4.5vw, 2.2rem) / 1.2 monospace; }
+.energon-attempt-label { margin-bottom: 8px; }
+#energon-attempt .energon-word-group { gap: clamp(2px, .55cqw, 4px); }
+#energon-attempt [data-revealed] { width: clamp(14px, 6.8cqw, 34px); }
+.energon-actions { flex-wrap: wrap; margin-top: 20px; }
+.energon-result-back { margin-top: 6px; border-color: transparent; background: transparent; color: #d7ceee; }
 
-.energon-keyboard { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.energon-keyboard { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: clamp(6px, .75cqw, 12px); }
 .energon-keyboard button {
   position: relative;
   min-width: 0;
-  min-height: 46px;
+  min-height: clamp(46px, 7.25svh, 82px);
   padding: 0 5px;
   color: #fffaff;
-  font: 800 clamp(1.05rem, 3.4cqw, 1.35rem) / 1 monospace;
+  font: 800 clamp(1.05rem, min(3.4cqw, 3.6svh), 2.2rem) / 1 monospace;
   background: #342751;
   border-color: #9b84c7;
   box-shadow: inset 0 -3px #241a41;
@@ -140,8 +174,16 @@
 .energon-keyboard button[aria-disabled=true] { cursor: default; }
 .energon-keyboard button[data-guess=correct] { background: #18533e; border-color: #8fe1ac; box-shadow: inset 0 -3px #163d30; }
 .energon-keyboard button[data-guess=wrong] { background: #603043; border-color: #f6a0ad; box-shadow: inset 0 -3px #492337; }
-.energon-keyboard b { position: absolute; right: 3px; top: 2px; font-size: .78rem; }
+.energon-keyboard b { position: absolute; right: clamp(3px, .7cqw, 10px); top: 3px; font-size: clamp(.78rem, 1.25cqw, 1.25rem); }
 
+@container (min-width: 720px) {
+  .energon-stage { height: clamp(150px, 31svh, 380px); }
+  .energon-stage > canvas { display: none; }
+  .energon-stage > .energon-panorama { display: block; }
+  .energon-instruments { padding: clamp(8px, 1.3svh, 15px) clamp(12px, 1.65cqw, 28px); font-size: clamp(1rem, 1.35cqw, 1.3rem); }
+  .energon-clue { font-size: clamp(1rem, 1.4cqw, 1.25rem); }
+  .energon-word-group > [data-revealed] { width: clamp(30px, 3.5cqw, 58px); }
+}
 @container (max-width: 540px) {
   .energon-keyboard { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
@@ -151,12 +193,15 @@
 @container (max-width: 293px) {
   .energon-keyboard { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+@container (max-width: 420px) {
+  .energon-header button { padding-inline: 8px; font-size: .85rem; }
+}
 
+.energon[data-resetting] :is(.energon-patrol, .energon-charge) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .energon-stage *, .energon-charge { transition: none !important; animation-duration: .001ms !important; animation-delay: 0ms !important; }
+  .energon-stage *, .energon-charge { transition: none !important; animation: none !important; }
 }
 [data-reduce-motion=true] .energon-stage *, [data-reduce-motion=true] .energon-charge {
   transition: none !important;
-  animation-duration: .001ms !important;
-  animation-delay: 0ms !important;
+  animation: none !important;
 }
