@@ -15,7 +15,7 @@ for (const [label, columns, rows] of [
   });
 }
 
-test('reloading ignores earlier saves and goes straight from hero selection to the mission', async ({ page }) => {
+test('reloading ignores earlier saves and offers the maze from the game picker', async ({ page }) => {
   const key = 'cybertron-learning-quest.alphabet-hunt';
   const oldSave = JSON.stringify({
     version: 1, playStyle: 'relaxed', roundNumber: 0,
@@ -37,6 +37,8 @@ test('reloading ignores earlier saves and goes straight from hero selection to t
   await expect(page.getByRole('button', { name: 'Fortsätt' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Lätt', exact: true }).click();
   await page.getByRole('button', { name: 'Nova', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Välj ett spel' })).toBeVisible();
+  await page.getByRole('button', { name: 'Labyrint', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Spela!' })).toHaveText('🚀');
   await expect(page.locator('#brief-replay')).toHaveText('B');
@@ -66,7 +68,7 @@ test('the mobile play area fits a clue, the maze and centered arrows', async ({ 
   await expect(page.getByRole('button', { name: 'Pause' })).toBeHidden();
 });
 
-test('cancels a learning change after movement and returns to difficulty from the header', async ({ page }) => {
+test('cancels a learning change after movement and returns to the game picker from the header', async ({ page }) => {
   await page.clock.install();
   await page.goto('/');
   await chooseHero(page);
@@ -80,5 +82,5 @@ test('cancels a learning change after movement and returns to difficulty from th
   await page.getByRole('dialog').getByRole('button', { name: /Back/ }).click();
   await expect(page.locator('#replay')).toHaveText('B');
   await page.locator('#home').click();
-  await expect(page.getByRole('heading', { name: 'How hard?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
 });

@@ -1,0 +1,457 @@
+[easy]
+SUN|It lights the sky in the day.|sun
+CAT|A pet that purrs.|cat
+DOG|A pet that barks.
+HAT|You wear it on your head.|hat
+FISH|It swims and breathes through gills.|fish
+BEAR|A large furry animal with big paws.|bear
+BOOK|It has pages you can turn.|book
+MOON|You can often see it shining at night.|moon
+ANT|A tiny insect that often marches in lines.
+BEE|It buzzes and makes honey.
+FLY|A little insect you might wave away.
+BUG|A little creature that often has six legs.
+OWL|A bird that hoots at night.
+PIG|A farm animal that says oink.
+COW|A farm animal that says moo.
+HEN|A farm bird that lays eggs.
+FOX|A wild animal with a bushy tail.
+BAT|An animal with wings that sleeps upside down.
+RAT|A small animal with whiskers and a long tail.
+RAM|A male sheep with horns.
+CUB|A baby lion or bear.
+PUP|A young dog.
+DUCK|A bird that quacks.
+GOAT|A farm animal that might have a beard.
+DEER|A woodland animal that can grow antlers.
+LION|A big cat that roars and can have a mane.
+WOLF|A wild animal that lives in a pack and howls.
+FROG|It hops and croaks near a pond.
+TOAD|A bumpy-skinned animal that looks like a frog.
+WORM|A long, soft animal you might find in soil.
+CRAB|It has claws and often walks sideways.
+SEAL|A whiskered animal that swims and has flippers.
+SWAN|A large white bird with a long neck.
+MOTH|A winged insect you might see near a lamp at night.
+DOVE|A bird often shown carrying an olive branch.
+YAK|A shaggy animal related to cows.
+MULE|An animal whose parents are a horse and a donkey.
+TAIL|A dog wags it when happy.
+PAW|A cat uses it to pat a toy.
+BEAK|The hard part a bird eats with.
+WING|A bird flaps it to fly.
+NEST|A bird builds it for its eggs.
+EGG|It comes in a shell and can be boiled.
+JAM|A sweet fruit spread for toast.
+HAM|A kind of meat often put in sandwiches.
+PIE|A baked dish with pastry over or under its filling.
+PEA|A small green ball that grows inside a pod.
+NUT|A small food that can grow inside a hard shell.
+FIG|A soft fruit with lots of tiny seeds inside.
+OAT|A grain used to make porridge.
+CAKE|A sweet treat you might put birthday candles on.
+PEAR|A fruit shaped a bit like a bell.
+PLUM|A small round fruit with a big stone inside.
+KIWI|A fuzzy fruit that is often green inside.
+LIME|A small green citrus fruit.
+CORN|This vegetable grows in rows on a cob.
+RICE|Small grains often served with curry.
+SOUP|A warm meal you can sip with a spoon.
+STEW|A thick dish cooked slowly in a pot.
+MILK|A white drink that cows make.
+SALT|You might sprinkle it on chips.
+DILL|A feathery herb often used in pickles.
+BEAN|A seed you can eat that grows in a pod.
+DIP|A sauce you can dunk a carrot stick into.
+TOFU|A soft food made from soybeans.
+TACO|A folded tortilla filled with food.
+BUN|A small bread roll often used for burgers.
+ROLL|A small, round piece of bread.
+COOK|What you do to food in an oven or pan.
+CUP|A small container you drink from.
+MUG|A cup with a handle for a hot drink.
+BOWL|A deep dish you might fill with cereal.
+FORK|You pick up food with its pointed prongs.
+PAN|A flat pot for frying food.
+POT|A deep container for cooking on the stove.
+LID|It covers the top of a jar or pot.
+JAR|A glass container that might hold jam.
+TUB|A container ice cream can come in.
+BAG|You can carry things in it.
+BOX|A container often made from cardboard.
+PEN|It writes in ink.
+DESK|A table you might sit at in class.
+MAP|It shows you where places are.
+GLUE|It sticks paper together.
+TAPE|It comes on a roll and can stick parcels shut.
+NOTE|A short message you can write down.
+PAGE|A single sheet in a book.
+CARD|You might write a birthday message on one.
+ART|Drawings, paintings and sculptures are kinds of this.
+INK|The liquid inside many pens.
+QUIZ|A short game or test made of questions.
+BELL|It rings to tell you class is starting.
+LINE|A ruler can help you draw a straight one.
+READ|What you do to the words in a book.
+DRAW|Make a picture with a pen or pencil.
+MAKE|Build or create something.
+GLAD|How you might feel when a friend comes to play.
+PLAY|Have fun with a game or toy.
+GAME|An activity with rules that can be fun to play.
+BALL|A round object used in many sports.
+GOAL|In football, you kick the ball into this.
+RACE|A contest to see who is fastest.
+TEAM|A group of players who play together.
+WIN|Finish first or get the most points.
+RUN|Move faster than walking.
+WALK|Move on your feet, one step at a time.
+JUMP|Push off the ground with your feet.
+SWIM|Move through water using your arms and legs.
+KICK|Hit a ball with your foot.
+RIDE|Sit on and travel by bike or horse.
+BIKE|You pedal it and it usually has two wheels.
+BOAT|It can carry you across water.
+SHIP|A large boat that can cross the sea.
+BUS|It carries passengers and stops along a route.
+CAR|It usually has four wheels and takes you down roads.
+VAN|A vehicle with room for lots of boxes.
+ROAD|Cars drive on it.
+WAVE|A moving swell of water you might see at the beach.
+SEA|A huge area of salty water.
+LAKE|A large area of water surrounded by land.
+POND|A small body of water where frogs may live.
+SAND|Tiny grains you can use to make a beach castle.
+ROCK|A hard solid lump you can find on the ground.
+MUD|Wet, soft earth that can make boots dirty.
+SOIL|Earth that plants grow in.
+SEED|It can grow into a new plant.
+TREE|A tall plant with a trunk and branches.
+LEAF|A flat part of a plant, often green.
+ROOT|The part of a plant that takes in water from the soil.
+MOSS|A soft green plant that can cover a damp rock.
+ROSE|A flower whose stems often have thorns.
+RAIN|Drops of water falling from a cloud.
+SNOW|Soft white flakes that fall when it is cold.
+HAIL|Little balls of ice that fall from the sky.
+WIND|Moving air that can make a flag flap.
+FOG|A low cloud that makes it hard to see.
+ICE|Water that has frozen solid.
+DEW|Tiny drops of water you might see on grass in the morning.
+SKY|Look up to see clouds here.
+STAR|A tiny-looking point of light in the night sky.
+MARS|The planet often called the Red Planet.
+GLOW|Give off a soft light.
+LAMP|Turn it on when a room is dark.
+BOLT|A piece of metal you can tighten with a nut.
+GEAR|A wheel with teeth inside a machine.
+TOOL|Something you use to make or fix things.
+WIRE|A thin piece of metal that can carry electricity.
+DOOR|Open it to enter a room.
+BATH|A tub you can fill with water to wash in.
+BED|You sleep on it.
+
+[normal]
+APPLE|A crisp fruit that can be red or green.|apple
+ROCKET|It blasts off into space.|rocket
+RABBIT|An animal with long ears that hops.|rabbit
+FLOWER|The colourful part of many plants.|flower
+HORSE|An animal you can ride that says neigh.
+SHEEP|A farm animal that grows wool.
+MOUSE|A small animal that squeaks and has whiskers.
+TIGER|A big cat with orange fur and dark stripes.
+ZEBRA|An animal like a horse with black and white stripes.
+MONKEY|An animal that can climb and swing between branches.
+DONKEY|A horse-like animal with long ears and a loud bray.
+OTTER|A playful animal that swims and can float on its back.
+PANDA|A black-and-white bear that eats bamboo.
+KOALA|An Australian animal that eats eucalyptus leaves.
+CAMEL|An animal with humps that can live in the desert.
+LLAMA|A South American animal with a long neck and thick wool.
+MOOSE|A very large deer with broad antlers.
+FERRET|A small long-bodied pet that likes to squeeze through tunnels.
+SKUNK|A black-and-white animal that sprays a strong smell.
+SLOTH|A very slow animal that hangs from branches.
+LIZARD|A scaly animal with four legs and a long tail.
+SNAKE|A long animal with scales and no legs.
+TURTLE|An animal with a shell that can swim.
+WHALE|A very large animal that swims and breathes air.
+SHARK|A fish with a fin that often sticks up out of the water.
+SQUID|A sea animal with arms and two long tentacles.
+SHRIMP|A small sea animal with a curved body and many legs.
+SNAIL|A slow animal that carries a shell on its back.
+SLUG|It moves like a snail and has no shell on its back.
+SPIDER|A little animal with eight legs that can spin a web.
+BEETLE|An insect with hard wing covers.
+PARROT|A colourful bird that can copy sounds.
+PIGEON|A bird that coos and is often seen in town squares.
+EAGLE|A large bird with sharp eyes and strong claws.
+GOOSE|A bird that honks and has a long neck.
+ROBIN|A small bird with a red or orange chest.
+RAVEN|A large, glossy black bird.
+TURKEY|A large bird that gobbles and can spread its tail like a fan.
+PUPPY|A very young dog.
+KITTEN|A very young cat.
+BANANA|A long curved fruit you peel.
+ORANGE|A round citrus fruit the colour of a carrot.
+LEMON|A yellow fruit with sour juice.
+MELON|A big round fruit with a thick rind and juicy middle.
+MANGO|A sweet fruit with yellow flesh and a large flat stone.
+PEACH|A soft fuzzy fruit with a stone in the middle.
+GRAPE|A little round fruit that grows in bunches.
+BERRY|A small juicy fruit such as a raspberry.
+CARROT|A crunchy orange root vegetable.
+POTATO|A vegetable you can bake, mash or cut into chips.
+TOMATO|A juicy red fruit often sliced into salads.
+ONION|Chopping this vegetable can make your eyes water.
+PEPPER|A hollow crunchy vegetable that can be red, yellow or green.
+CELERY|A plant with crunchy pale green stalks.
+OLIVE|A small green or black fruit with a stone.
+CHEESE|A food made from milk that you can grate or slice.
+BUTTER|A soft yellow spread that melts on hot toast.
+YOGURT|A creamy food made from milk, often served in a little pot.
+BREAD|You use two slices of it to make a sandwich.
+TOAST|Bread made golden and crisp with heat.
+PASTA|Food that comes in shapes such as shells and tubes.
+NOODLE|A long thin strip of food you can slurp from soup.
+PIZZA|A flat baked dish often topped with cheese and tomato.
+SALAD|A dish of mixed vegetables or fruit, usually served cold.
+WAFFLE|A breakfast treat with a pattern of little squares.
+MUFFIN|A small round cake often baked in a paper case.
+COOKIE|A small sweet baked snack that may have chocolate chips.
+HONEY|A sweet sticky food that bees make.
+SUGAR|Sweet crystals used to make cakes.
+WATER|The drink that falls as rain.
+JUICE|A drink squeezed from fruit.
+COCOA|A warm chocolate drink.
+SPOON|You use it to eat soup.
+KNIFE|A tool with a blade used to cut food.
+PLATE|A flat dish you can serve dinner on.
+BOTTLE|A container with a narrow neck that can hold a drink.
+KETTLE|It heats water for a cup of tea.
+OVEN|Part of a cooker where you bake food.
+PENCIL|It writes and can be sharpened.
+PAPER|A thin material you can write or draw on.
+CRAYON|A wax stick for colouring.
+MARKER|A pen with a thick tip for making bold lines.
+RULER|You use it to measure or draw straight lines.
+ERASER|Rub it over a pencil mark to remove the mark.
+FOLDER|It keeps loose papers together.
+CHALK|A little stick for writing on a blackboard.
+BOARD|A big flat surface a teacher can write on.
+CLASS|The group of children you learn with at school.
+SCHOOL|A place children go to learn.
+LESSON|A time when someone teaches you something.
+STORY|It tells what happened to one or more characters.
+LETTER|A symbol like A or B.
+NUMBER|It tells you how many.
+PUZZLE|A problem or game you need to solve.
+CIRCLE|A round shape with no corners.
+SQUARE|A shape with four equal sides and four corners.
+SHAPE|A circle, a square or a triangle is one.
+COLOUR|Red, blue and green are examples.
+PAINT|A liquid used to give a wall or picture colour.
+BRUSH|You can dip it into paint.
+MUSIC|Sounds you can sing, play or listen to.
+DRUM|An instrument you hit to make a beat.
+PIANO|An instrument with black and white keys.
+GUITAR|A string instrument you can strum.
+DANCE|Move your body to music.
+SONG|Music with words you can sing.
+VOICE|The sound you make when you talk or sing.
+SPORT|A game such as tennis or football.
+TENNIS|A sport where you hit a ball over a net with a racket.
+RUGBY|A team sport played with an oval ball.
+HOCKEY|A game where players use sticks to score goals.
+SKATE|Glide on wheels or on ice.
+HELMET|A hard hat that protects your head on a bike.
+LAPTOP|A computer you can fold and carry.
+ROBOT|A machine that can carry out actions.
+BUTTON|Press it to make a machine do something.
+SCREEN|The part of a tablet that shows pictures and words.
+CAMERA|It takes photos.
+CLOCK|It tells the time.
+TIMER|It can tell you when a set amount of time is up.
+TRAIN|It takes passengers along railway tracks.
+PLANE|A vehicle with wings that flies.
+TRUCK|A vehicle that carries heavy loads.
+SLEDGE|Sit on it to slide down a snowy hill.
+BRIDGE|It lets you cross a river or road from above.
+TUNNEL|A passage under the ground.
+FOREST|An area filled with trees.
+GARDEN|A place where you can grow plants near your home.
+JUNGLE|A warm, thick forest where vines often grow.
+DESERT|A very dry place with little rain.
+ISLAND|Land with water all around it.
+BEACH|Sand or stones beside the sea.
+RIVER|Water that flows across the land.
+STREAM|A small flowing body of water.
+OCEAN|An enormous body of salt water.
+VALLEY|Low land between hills or mountains.
+CLOUD|It floats in the sky and can bring rain.
+STORM|Weather with strong wind and sometimes thunder.
+BREEZE|A gentle wind.
+FROST|Tiny ice crystals you might see on the grass.
+PLANET|A large round object such as Earth that travels around a star.
+EARTH|The planet we live on.
+COMET|An icy object in space that can grow a bright tail.
+ORBIT|The path the Moon takes around Earth.
+SPACE|The vast region beyond Earth's air.
+ALIEN|An imagined visitor from another world.
+METEOR|A bright streak in the sky made by a small object from space.
+GALAXY|An enormous group of stars.
+SATURN|The planet famous for its bright set of rings.
+VENUS|The planet between Mercury and Earth.
+
+[difficult]
+SPACESHIP|A vehicle built to carry people or cargo through space.
+ASTRONAUT|A person trained to travel into space.
+TELESCOPE|Look through it to see faraway stars and planets.
+SATELLITE|An object that travels around a larger body in space.
+MOONLIGHT|Light we see coming from the Moon at night.
+STARLIGHT|The light given off by stars.
+SUNSHINE|Warm, bright light from the Sun.
+SUNRISE|The time in the morning when the Sun appears.
+SPACESUIT|Special clothing that protects an astronaut.
+COUNTDOWN|Numbers spoken backwards before a launch.
+BATTERY|It stores energy for a torch or toy.
+KEYBOARD|The set of keys you type on.
+COMPUTER|An electronic machine that can run programs and games.
+HEADPHONES|You wear these on your ears to listen.
+FLASHLIGHT|A small light held in the hand, also called a torch.
+DOORBELL|You press it to tell someone you are at the door.
+WHEELBARROW|A small cart with one wheel and two handles.
+SEATBELT|It clips across you to keep you safe in a car.
+SCARECROW|A figure made to keep birds away from crops.
+SNOWBALL|A round handful of snow you can throw.
+SNOWFLAKE|A tiny ice crystal that falls from a cloud.
+SNOWMAN|A person shape made with large balls of snow.
+RAINDROP|One little drop falling from a rain cloud.
+RAINBOW|An arc of colours you may see after rain.
+THUNDER|The deep sound that comes after lightning.
+LIGHTNING|A flash of electricity during a storm.
+WATERFALL|Water falling over the edge of a cliff or rock.
+MOUNTAIN|A very high area of land with a peak.
+VOLCANO|A mountain or opening that can send out hot lava.
+RAINFOREST|A kind of forest that gets a lot of rain.
+WOODLAND|An area where lots of trees grow together.
+COASTLINE|The boundary where land meets the sea.
+SEASHORE|The land right beside the sea.
+TREASURE|Valuable things you might find in a pirate chest.
+SEASHELL|A hard covering from a sea animal, often found on a beach.
+SUNFLOWER|A tall plant with a large yellow flower head.
+DAFFODIL|A spring flower with a trumpet shape in the middle.
+DANDELION|A yellow flower whose fluffy seeds blow away.
+PINECONE|A woody object that holds the seeds of a pine tree.
+MUSHROOM|A fungus that often has a cap on a stalk.
+BUTTERFLY|An insect with broad, often colourful wings.
+CATERPILLAR|The crawling young form of a moth or butterfly.
+DRAGONFLY|A flying insect with a long body and four clear wings.
+LADYBIRD|A little round beetle often red with black dots.
+BUMBLEBEE|A big fuzzy bee that buzzes around flowers.
+GRASSHOPPER|An insect with strong back legs for jumping.
+HEDGEHOG|A small animal with spines that can roll into a ball.
+SQUIRREL|A bushy-tailed animal that often hides nuts.
+ELEPHANT|A huge animal with a long trunk.
+GIRAFFE|A tall spotted animal with a very long neck.
+KANGAROO|An animal that hops and carries its young in a pouch.
+CROCODILE|A large scaly animal with a long snout that lurks in water.
+PENGUIN|A black-and-white bird that swims and cannot fly.
+CHAMELEON|A lizard famous for changing colour.
+OCTOPUS|A soft sea animal with eight arms.
+DOLPHIN|A sea animal that breathes air and often leaps from the water.
+JELLYFISH|A see-through sea animal with trailing tentacles.
+STARFISH|A sea animal usually shaped like a five-pointed star.
+SEAHORSE|A small fish that swims upright and has a horse-shaped head.
+FLAMINGO|A tall pink bird that often stands on one leg.
+PEACOCK|A bird that fans out its bright tail feathers.
+WOODPECKER|A bird that taps on tree trunks with its beak.
+HAMSTER|A small pet that can run in a wheel and store food in its cheeks.
+DINOSAUR|A kind of animal that lived millions of years ago, like T. rex.
+SANDWICH|A filling between slices of bread.
+PANCAKE|A flat cake made from batter cooked in a pan.
+POPCORN|A snack made from kernels that burst when heated.
+BISCUIT|A small sweet baked snack often dipped in tea.
+CHOCOLATE|A sweet treat made from cocoa.
+STRAWBERRY|A red fruit with little seeds on the outside.
+BLUEBERRY|A small round blue fruit.
+RASPBERRY|A soft red fruit made of lots of little round parts.
+WATERMELON|A large fruit with a green rind and often pink flesh.
+PINEAPPLE|A tropical fruit with a spiky skin and yellow flesh.
+CUCUMBER|A long green food you can slice into a salad.
+BROCCOLI|A green vegetable that looks like little trees.
+PUMPKIN|A large round vegetable often carved for Halloween.
+PORRIDGE|A warm breakfast made by cooking oats in liquid.
+CUPBOARD|It has doors and shelves for storing things.
+SAUCEPAN|A deep cooking pan with a long handle.
+CHOPSTICKS|A pair of slender sticks used to pick up food.
+BOOKSHELF|A shelf where you keep things with pages and covers.
+NOTEBOOK|A book with blank or lined pages for writing in.
+BACKPACK|A bag with straps that you wear on your back.
+SCISSORS|A tool with two blades that cuts paper.
+TRIANGLE|A shape with three sides.
+RECTANGLE|A shape with four right angles, such as a door.
+PLAYGROUND|An outdoor area with room to play, often with swings.
+FOOTBALL|A game where players usually kick the ball into a goal.
+BASKETBALL|A sport where players throw a ball through a hoop.
+BADMINTON|A sport where you hit a shuttlecock over a net.
+SWIMMING|Moving through water using your arms and legs.
+SKATEBOARD|A short board with wheels you can stand and ride on.
+SNOWBOARD|A wide board you ride down snowy slopes.
+BICYCLE|A two-wheeled vehicle powered by pedals.
+TRICYCLE|A ride with pedals and three wheels.
+SCOOTER|You stand on it and push it along with one foot.
+FIREWORK|It bursts into coloured lights in the sky.
+WATERCOLOUR|A kind of paint you mix with water.
+XYLOPHONE|A musical instrument with bars you tap with mallets.
+
+[veryDifficult]
+THE ROBOT FLIES HOME|A machine with a ticket back to where it lives.
+THE SHIP LIFTS OFF|What happens when the spaceship leaves the pad.
+LOOK AT THE MOON|Something to say while pointing up at night.
+COUNT THE STARS|Try to find out how many points of light are overhead.
+WE LOVE SPACE|What a group of space fans might say.
+FIND THE ROCKET|You need to look for the vehicle that blasts off.
+THE SUN IS UP|Morning has arrived.
+TURN ON THE LIGHT|Something to say when a room is too dark.
+OPEN THE DOOR|You might ask someone to do this to let you in.
+CLOSE YOUR EYES|What someone might say just before a surprise.
+THE DOG CAN SWIM|A barking pet knows how to move through water.
+THE CAT IS ASLEEP|The kitten's grown-up is having a nap.
+A FROG CAN JUMP|A pond animal can leap.
+BIRDS BUILD NESTS|Animals with feathers make homes for their eggs.
+THE DUCK SAYS QUACK|The sound from a bird that paddles in a pond.
+THE BEE MAKES HONEY|A little buzzing animal makes something sweet.
+WATCH THE FISH SWIM|Look through the glass of a tank to see this.
+LET THE DOG OUT|A pet needs to go into the garden.
+A BIG BROWN BEAR|A large furry animal the colour of some tree bark.
+THE HORSE RUNS FAST|The animal that neighs can really race.
+TIME FOR LUNCH|Words you might hear when the midday meal is ready.
+PASS ME THE SALT|Ask for the shaker at the dinner table.
+PEEL THE BANANA|What you do before eating a long yellow fruit.
+STIR THE SOUP|Move the spoon around in the pot.
+TAKE A BITE|Try a mouthful of food.
+WASH YOUR HANDS|What to do at the sink before eating.
+WE BAKED A CAKE|We made a treat we can put candles on.
+HAVE SOME WATER|An offer of a drink after a run.
+DRAW A CIRCLE|Use a pencil to make a round shape.
+READ ME A STORY|A request for someone to tell a tale from a book.
+OPEN YOUR BOOK|Get ready to read or turn to a page.
+PICK UP YOUR PENCIL|Get ready to write with something you can sharpen.
+WRITE YOUR NAME|Put the letters people call you by on paper.
+LINE UP, PLEASE!|A polite request to stand in a row.
+TIME TO PLAY|Words you might hear when the toys come out.
+CATCH THE BALL|Grab the round thing someone has thrown.
+KICK THE BALL|Use your foot to send the football moving.
+RUN TO THE LINE|Move quickly until you reach the mark on the ground.
+WE WON THE GAME|Our team finished first.
+LET US RACE|An invitation to see who is fastest.
+THE WIND IS COLD|The air feels chilly as it blows.
+IT IS SNOWING|White flakes are falling from the sky.
+PUT YOUR COAT ON|Get dressed to go outside in cold weather.
+JUMP IN A PUDDLE|Make a splash after it rains.
+PLANT A SEED|Put something small in soil to grow a new plant.
+LOOK AT THE RAIN|Watch the drops fall from the sky.
+THE FLOWERS ARE RED|The blooms are the colour of a ripe tomato.
+WALK IN THE WOODS|Take a trip on foot among the trees.
+ROW THE BOAT|Use oars to move across the water.
+FOLLOW THE MAP|Use the picture of the area to find your way.

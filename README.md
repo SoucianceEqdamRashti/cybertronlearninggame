@@ -3,10 +3,14 @@
 ## Start playing
 
 1. Tap the Swedish or British flag.
-2. Pick **Easy / Lätt**, **Normal**, **Difficult / Svår** or **Very Difficult / Mycket svår**. The mazes are 13 × 9, 15 × 11, 17 × 13 and 19 × 14 tiles respectively. Easy has no patrol robots. The other levels use faster movement and larger districts.
-3. Pick a hero and tap 🚀. Find the cube that matches the clue, then reach the green gate. Tap the clue to hear it again. Hold an arrow key or touch arrow to keep moving, or tap once to move one tile. A swipe also moves one tile.
+2. Pick **Easy / Lätt**, **Normal**, **Difficult / Svår** or **Very Difficult / Mycket svår**, then choose your hero.
+3. Pick **Maze / Labyrint** or **Energon Rescue / Energonräddningen**. Use the back button in either game to return to the game picker with your choices.
 
-The header has a Back button and a ⚙️ settings menu. Open the gear to pause, resume, restart the current clue, change learning settings or adjust spoken clues, sound effects and music. Music gets quieter under narration and keeps playing when you switch browser tabs. On a portrait phone the clue sits above the board and the large arrows are centered below it.
+## Maze
+
+Tap 🚀, find the cube that matches the clue, then reach the green gate. Tap the clue to hear it again. Hold an arrow key or touch arrow to keep moving, or tap once to move one tile. A swipe also moves one tile. The four difficulties have 13 × 9, 15 × 11, 17 × 13 and 19 × 14 mazes. Easy has no patrol robots. The other levels use faster movement and larger districts.
+
+Open the ⚙️ menu to pause, resume, restart the current clue, change learning settings or adjust spoken clues, sound effects and music. Music gets quieter under narration and keeps playing when you switch browser tabs. On a portrait phone the clue sits above the board and the large arrows are centered below it.
 
 **Next** takes you from Alphabet Hunt in Neon Market to Word Builder in Transit Works, then Number Mission in Sky Gardens. The three districts repeat with new clues. **Learning** lets you select a mode and learning level separately. Starting a level there stays on that track.
 
@@ -18,7 +22,15 @@ The header has a Back button and a ⚙️ settings menu. Open the gear to pause,
 
 Choose the repair robot or one of three pop performers, **Nova**, **Lyra**, and **Echo**, from the start. Clearing districts unlocks the courier and two repair robot forms for the current visit. A playful emoji appears above the hero after a wrong pickup. The second miss replays the clue when speech is enabled and the fourth highlights it. A patrol collision sends you back to the starting tile, and five misses on a level with patrols restart that clue.
 
-Every visit or reload starts at language selection with fresh progress and settings. The game caches its assets and both language packs for offline play.
+## Energon Rescue
+
+Tap a letter or type it to fuel the ship. A correct guess reveals every copy of that letter. Each new miss moves the patrol bot one step. Fill the meter to launch, or get a friendly boop from the patrol bot when it arrives. **Try again** resets the same answer and **Next word** draws from the remaining answers.
+
+Easy shows a clue and allows eight misses. Normal offers a hint button and allows seven misses, as do Difficult and Very Difficult. Difficulty increases from short words to longer words and then phrases.
+
+Reloading starts at language selection with fresh settings and maze progress. Energon remembers which answers you have seen separately for each language and difficulty in browser storage. The game caches its assets and both language packs for offline play.
+
+Each [English](src/energon/en-GB.txt) and [Swedish](src/energon/sv-SE.txt) bank has 150 Easy, 150 Normal, 100 Difficult and 50 Very Difficult entries. In those files, use one uppercase answer per line under its difficulty heading. Put a clue and optional image name after the answer, separated by `|`. Image names come from [src/pictures](src/pictures) without the extension. Easy and Normal require a clue. The unit tests validate alphabet, duplicates and tier rules. Edit [attemptLimits in game.ts](src/energon/game.ts) to change how many misses each difficulty allows.
 
 See the [design](docs/design.md), [audio and art provenance](docs/prompt-audio.md), and [release verification and device checklist](docs/release-verification.md).
 

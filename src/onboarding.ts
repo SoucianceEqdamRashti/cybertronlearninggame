@@ -1,4 +1,5 @@
 import { avatarAvailable, type CampaignCheckpoint } from './campaign';
+import { gameCardArt, gamePickerCopy, type GameChoice } from './game-cards';
 import { locales, type Language } from './locale';
 import type { Speed } from './movement';
 import { portrait } from './sprite-art';
@@ -34,23 +35,16 @@ export function instruction(language: Language, cue: 'difficulty' | 'character' 
 
 export type Choice = { speed: Speed; avatar: Avatar };
 export function onboarding(state: CampaignCheckpoint,
-  start: (language: Language, choice: Choice) => void, narrate: (source?: string) => void, speechEnabled: () => boolean,
-  confirmChoice: (language: Language, play: () => void) => void) {
+  start: (game: GameChoice, language: Language, choice: Choice) => void,
+  narrate: (source?: string) => void, speechEnabled: () => boolean) {
   const panel = document.querySelector<HTMLElement>('#welcome')!;
-  const game = document.querySelector('main')!;
   const title = document.querySelector<HTMLElement>('#question')!;
   const choices = document.querySelector<HTMLElement>('#choices')!;
   const back = document.querySelector<HTMLButtonElement>('#previous')!;
   const listen = document.querySelector<HTMLButtonElement>('#listen')!;
   let language: Language = 'en-GB';
   let speed: Speed = 'slow';
-
-  function play(choice: Choice) {
-    narrate();
-    panel.hidden = true;
-    game.hidden = false;
-    start(language, choice);
-  }
+  let avatar: Avatar = 'repair';
 
   function card(label: string, action: () => void) {
     const button = document.createElement('button');
@@ -60,18 +54,17 @@ export function onboarding(state: CampaignCheckpoint,
     return button;
   }
 
-  function show(step: 'language' | 'difficulty' | 'character') {
+  function show(step: 'language' | 'difficulty' | 'character' | 'game') {
     narrate();
     panel.hidden = false;
-    game.hidden = true;
     panel.dataset.step = step;
     const copy = welcomeCopy[language];
     document.documentElement.lang = language;
     choices.replaceChildren();
     back.hidden = step === 'language';
-    listen.hidden = back.hidden || !speechEnabled();
+    listen.hidden = back.hidden || step === 'game' || !speechEnabled();
     back.textContent = '← ' + copy.back;
-    back.onclick = () => show(step === 'character' ? 'difficulty' : 'language');
+    back.onclick = () => show(step === 'game' ? 'character' : step === 'character' ? 'difficulty' : 'language');
     listen.setAttribute('aria-label', copy.listen);
     listen.onclick = () => narrate(instruction(language, step === 'character' ? step : 'difficulty'));
     if (step === 'language') {
@@ -96,20 +89,27 @@ export function onboarding(state: CampaignCheckpoint,
         stars.dataset.stars = '★'.repeat(index + 1);
         button.prepend(stars);
       });
-    } else {
+    } else if (step === 'character') {
       title.textContent = copy.character;
-      for (const avatar of avatars) {
-        if (!avatarAvailable(avatar, state.cleared)) continue;
-        const label = avatar === 'repair' ? 'Robot' : locales[language].campaign.heroes[avatar];
-        card(label, () => confirmChoice(language, () => play({ speed, avatar }))).prepend(portrait(avatar, avatar === 'repair' ? state.form : 'standard'));
+      for (const hero of avatars) {
+        if (!avatarAvailable(hero, state.cleared)) continue;
+        const label = hero === 'repair' ? 'Robot' : locales[language].campaign.heroes[hero];
+        card(label, () => {
+          avatar = hero;
+          show('game');
+        }).prepend(portrait(hero, hero === 'repair' ? state.form : 'standard'));
+      }
+    } else {
+      const games = gamePickerCopy[language];
+      title.textContent = games.title;
+      for (const game of ['maze', 'energon'] as const) {
+        card(games[game], () => start(game, language, { speed, avatar }))
+          .prepend(gameCardArt(game, avatar, avatar === 'repair' ? state.form : 'standard'));
       }
     }
     title.focus();
     window.scrollTo(0, 0);
   }
   show('language');
-  return (selected: Language) => {
-    language = selected;
-    show('difficulty');
-  };
+  return { hide: () => { panel.hidden = true; }, showGames: () => show('game') };
 }
