@@ -10,7 +10,7 @@ Use the back button to return to the game picker with your choices. Select a gam
 
 ## Robot Pet Rescue
 
-Pick a bridge piece and tap a rooftop gap to place it. Use **Rotate** and **Undo** to adjust your bridge. Press **Go!** when you think the kitten can reach your hero. If the route is incomplete, the game marks where the kitten can get to. The three rooftops introduce a straight bridge, a corner, and a route around a garden. The two rescue games share a mute setting.
+Pick a bridge piece and tap a rooftop gap to place it. Use **Rotate** and **Undo** to adjust your bridge. Press **Go!** when you think the kitten can reach your hero. If the route is incomplete, the game marks where the kitten can get to. The first three rooftops introduce a straight bridge, a corner, and a route around a garden. **Next rescue** continues through 13 Easy, 18 Normal, 23 Difficult, or 33 Very Difficult rooftops before looping. The two rescue games share a mute setting.
 
 ## Maze
 

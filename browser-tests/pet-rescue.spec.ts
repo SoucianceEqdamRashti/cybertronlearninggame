@@ -104,6 +104,16 @@ test('Edge desktop builds all three bridges, resizes mid-round, and keeps both o
   await page.screenshot({ path: testInfo.outputPath('pet-2560x1440.png') });
   await page.getByRole('button', { name: 'Go!', exact: true }).click();
   await expect(page.getByText('Safe and sound!')).toBeVisible();
+  await page.getByRole('button', { name: 'Next rescue' }).click();
+  await expect(page.getByRole('heading', { name: 'Rescue 4 of 13' })).toBeVisible();
+  await expect(page.locator('#pet-grid [data-placed]')).toHaveCount(0);
+  await piece(page, 1).click();
+  await cell(page, 1, 1).click();
+  await piece(page, 2).click();
+  await cell(page, 3, 1).click();
+  await page.getByRole('button', { name: 'Go!', exact: true }).click();
+  await page.getByRole('button', { name: 'Next rescue' }).click();
+  await expect(page.getByRole('heading', { name: 'Rescue 5 of 13' })).toBeVisible();
 
   await page.locator('#pet-back').click();
   await page.getByRole('button', { name: 'Energon Rescue', exact: true }).click();
