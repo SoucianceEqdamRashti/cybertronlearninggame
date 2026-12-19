@@ -4,7 +4,7 @@ import { portrait } from '../sprite-art';
 import type { Avatar, Form } from '../worlds';
 import { alphabet, attemptLimits, difficultyBySpeed, RescueRound, type Difficulty, type Entry } from './game';
 import { createLaunchpadArt, createPatrolArt, createShipArt } from './launch-art';
-import { createRescueSound } from './sound';
+import type { createRescueSound } from './sound';
 import { cluePictures, nextEntry } from './words';
 import './rescue.css';
 
@@ -31,8 +31,7 @@ const messages = {
   },
 };
 
-export function createRescueView(panel: HTMLElement, onBack: () => void) {
-  const sound = createRescueSound();
+export function createRescueView(panel: HTMLElement, onBack: () => void, sound: ReturnType<typeof createRescueSound>) {
   panel.classList.add('energon');
   panel.setAttribute('aria-labelledby', 'energon-title');
   panel.innerHTML = `
