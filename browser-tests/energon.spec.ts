@@ -12,7 +12,7 @@ const mime: Record<string, string> = {
 const server = createServer(async (request, response) => {
   const { pathname } = new URL(request.url ?? '/', 'http://localhost');
   const file = pathname.slice(pagesBase.length);
-  if (!pathname.startsWith(pagesBase) || (file && file !== 'sw.js' && file !== `assets/${basename(file)}`)) {
+  if (!pathname.startsWith(pagesBase) || (file && file !== 'index.html' && file !== 'sw.js' && file !== `assets/${basename(file)}`)) {
     response.writeHead(404).end();
     return;
   }
