@@ -4,13 +4,15 @@ import type { Avatar, Form } from '../worlds';
 import type { createRescueSound } from '../energon/sound';
 import { portrait } from '../sprite-art';
 import { gardenArt, kittenArt, rooftopArt } from './art';
-import { Bridge, cellKey, puzzles, type Cell } from './bridge';
+import { Bridge, cellKey, type Cell } from './bridge';
+import { puzzlesFor } from './catalog';
 import './pet-rescue.css';
 
 const words = {
   'en-GB': {
     title: 'Robot Pet Rescue', back: 'Games', sound: 'Sound', on: 'on', off: 'off',
     rooftops: ['The gap', 'The corner', 'Rooftop garden'],
+    rescue: (number: number, total: number) => `Rescue ${number} of ${total}`,
     board: 'Rooftops', tray: 'Bridge pieces', piece: 'Piece', rotate: 'Rotate', undo: 'Undo',
     go: 'Go!', next: 'Next rescue', start: 'Kitten', finish: 'Landing', roof: 'Rooftop', garden: 'Garden', gap: 'Gap',
     tutorial: 'Try the highlighted piece here.', build: 'Build a bridge to your hero.',
@@ -22,6 +24,7 @@ const words = {
   'sv-SE': {
     title: 'Robotdjursräddningen', back: 'Spel', sound: 'Ljud', on: 'på', off: 'av',
     rooftops: ['Glappet', 'Hörnet', 'Takträdgården'],
+    rescue: (number: number, total: number) => `Räddning ${number} av ${total}`,
     board: 'Taktoppar', tray: 'Brobitar', piece: 'Bit', rotate: 'Vrid', undo: 'Ångra',
     go: 'Kör!', next: 'Nästa räddning', start: 'Kattunge', finish: 'Mål', roof: 'Tak', garden: 'Trädgård', gap: 'Glapp',
     tutorial: 'Prova den markerade biten här.', build: 'Bygg en bro till din hjälte.',
@@ -96,7 +99,8 @@ export function createPetRescueView(
   let language: Language = 'en-GB';
   let difficulty: Speed = 'slow';
   let puzzleIndex = 0;
-  let bridge = new Bridge(puzzles[0], difficulty);
+  let levels = puzzlesFor(difficulty);
+  let bridge = new Bridge(levels[0], difficulty);
   let initialized = false;
   let phase: Phase = 'building';
   let selected: number | undefined;
@@ -262,17 +266,21 @@ export function createPetRescueView(
       button.setAttribute('aria-label', `${copy().piece} ${index + 1}`);
       button.innerHTML = '<span class="pet-piece-shape" aria-hidden="true"></span><span aria-hidden="true"></span>';
       const icon = button.firstElementChild!;
+      const width = Math.max(...shape.map(cell => cell.x)) + 1;
+      const height = Math.max(...shape.map(cell => cell.y)) + 1;
+      const extent = Math.max(2, width, height);
       for (const { x, y } of shape) {
         const tile = document.createElement('i');
-        tile.style.left = `${x * 50}%`;
-        tile.style.top = `${y * 50}%`;
+        tile.style.width = tile.style.height = `${100 / extent}%`;
+        tile.style.left = `${(x + (extent - width) / 2) * 100 / extent}%`;
+        tile.style.top = `${(y + (extent - height) / 2) * 100 / extent}%`;
         icon.append(tile);
       }
       button.onclick = () => select(index);
       pieceButtons.push(button);
       tray.append(button);
     });
-    puzzleTitle.textContent = copy().rooftops[puzzleIndex];
+    puzzleTitle.textContent = copy().rooftops[puzzleIndex] ?? copy().rescue(puzzleIndex + 1, levels.length);
     Object.assign(kitten.style, position(bridge.puzzle.start));
     Object.assign(hero.style, position(bridge.puzzle.finish, 0.15, -0.07));
     if (tutorial()) select(0);
@@ -281,7 +289,7 @@ export function createPetRescueView(
 
   function newPuzzle(index: number) {
     puzzleIndex = index;
-    bridge = new Bridge(puzzles[index], difficulty);
+    bridge = new Bridge(levels[index], difficulty);
     phase = 'building';
     selected = origin = rejected = undefined;
     lastAnchor = undefined;
@@ -322,7 +330,7 @@ export function createPetRescueView(
   };
   go.onclick = () => {
     if (phase === 'rescued') {
-      newPuzzle((puzzleIndex + 1) % puzzles.length);
+      newPuzzle((puzzleIndex + 1) % levels.length);
       pieceButtons[0].focus({ preventScroll: true });
       return;
     }
@@ -368,7 +376,10 @@ export function createPetRescueView(
       const avatarArt = portrait(avatar, form);
       avatarArt.dataset.avatar = avatar;
       hero.replaceChildren(avatarArt);
-      if (reset) newPuzzle(0);
+      if (reset) {
+        levels = puzzlesFor(difficulty);
+        newPuzzle(0);
+      }
       panel.hidden = false;
       title.focus({ preventScroll: true });
       window.scrollTo(0, 0);

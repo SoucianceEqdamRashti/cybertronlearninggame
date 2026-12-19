@@ -11,14 +11,14 @@ const corner = [...single, { x: 0, y: 1 }, { x: 1, y: 1 }];
 const square = [...corner, { x: 1, y: 0 }];
 
 type Puzzle = Readonly<{
-  id: 'gap' | 'corner' | 'garden';
+  id: 'gap' | 'corner' | 'garden' | 'rescue';
   rows: readonly string[];
   start: Cell;
   finish: Cell;
-  pieces: Record<Speed, readonly Shape[]>;
+  pieces: readonly Shape[] | Readonly<Record<Speed, readonly Shape[]>>;
 }>;
 
-function rooftop(id: Puzzle['id'], rows: readonly string[], pieces: Puzzle['pieces']): Puzzle {
+export function rooftop(id: Puzzle['id'], rows: readonly string[], pieces: Puzzle['pieces']): Puzzle {
   const marker = (tile: Tile) => {
     const y = rows.findIndex(row => row.includes(tile));
     return { x: rows[y].indexOf(tile), y };
@@ -74,7 +74,7 @@ export class Bridge {
   readonly pieces: readonly Shape[];
 
   constructor(readonly puzzle: Puzzle, difficulty: Speed) {
-    this.pieces = puzzle.pieces[difficulty];
+    this.pieces = 'slow' in puzzle.pieces ? puzzle.pieces[difficulty] : puzzle.pieces;
   }
 
   get placements(): readonly Placement[] { return this.placed; }
