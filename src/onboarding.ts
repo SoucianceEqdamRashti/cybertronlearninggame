@@ -1,5 +1,5 @@
 import { avatarAvailable, type CampaignCheckpoint } from './campaign';
-import { gameCardArt, gamePickerCopy, type GameChoice } from './game-cards';
+import { gameCardArt, gameChoices, gamePickerCopy, type GameChoice } from './game-cards';
 import { locales, type Language } from './locale';
 import type { Speed } from './movement';
 import { portrait } from './sprite-art';
@@ -112,7 +112,7 @@ export function onboarding(state: CampaignCheckpoint,
       const games = gamePickerCopy[language];
       title.textContent = games.title;
       const avatar = choice?.avatar ?? 'repair';
-      for (const selectedGame of ['maze', 'energon'] as const) {
+      for (const selectedGame of gameChoices) {
         card(games[selectedGame], () => {
           game = selectedGame;
           if (choice) start(game, language, choice);

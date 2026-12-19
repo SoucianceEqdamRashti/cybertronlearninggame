@@ -6,6 +6,8 @@ import { createAudioOutput } from './audio-output';
 import { Campaign } from './campaign';
 import { renderCampaignMenu, type LevelSelection } from './campaign-menu';
 import { createRescueView } from './energon/view';
+import { createRescueSound } from './energon/sound';
+import { createPetRescueView } from './pet-rescue/view';
 import { gamePickerCopy } from './game-cards';
 import type { AudioLevels } from './local-save';
 import { locales, type Language } from './locale';
@@ -656,7 +658,9 @@ pauseButton.addEventListener('click', () => {
   settingsLabel.focus();
 });
 briefing.hidden = true;
-const rescue = createRescueView(document.querySelector<HTMLElement>('#energon')!, returnToGames);
+const rescueSound = createRescueSound();
+const rescue = createRescueView(document.querySelector<HTMLElement>('#energon')!, returnToGames, rescueSound);
+const petRescue = createPetRescueView(document.querySelector<HTMLElement>('#pet-rescue')!, returnToGames, rescueSound);
 let mazeChoice: (Choice & { language: Language }) | undefined;
 
 function openMaze(language: Language, choice: Choice) {
@@ -698,7 +702,8 @@ const picker = onboarding(campaign.state, (game, language, choice) => {
     openMaze(language, choice);
   } else {
     picker.hide();
-    rescue.show(language, choice.speed, choice.avatar, choice.avatar === 'repair' ? campaign.state.form : 'standard');
+    const view = game === 'energon' ? rescue : petRescue;
+    view.show(language, choice.speed, choice.avatar, choice.avatar === 'repair' ? campaign.state.form : 'standard');
   }
 }, source => {
   if (source) void playPrompt(source);
@@ -708,6 +713,7 @@ const picker = onboarding(campaign.state, (game, language, choice) => {
 function returnToGames() {
   mazeScreen.hidden = true;
   rescue.hide();
+  petRescue.hide();
   settings.open = false;
   clearMovementInput();
   musicOutput.stop(false);
