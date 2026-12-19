@@ -46,7 +46,7 @@ async function serve(request) {
   if (request.mode === 'navigate') {
     let response;
     try {
-      response = await fetch(request, { cache: 'no-cache' });
+      response = await fetch(request, { cache: 'no-store' });
       if (response.status < 500) return response;
     } catch {
       // The installed release can still open without a connection.

@@ -10,7 +10,65 @@ async function openSettings(page: import('@playwright/test').Page) {
   await openLearning(page);
 }
 
+function markUpdated(homepage: string) {
+  return homepage.replace(/(<meta name="cybertron-release" content=")[a-f0-9]{20}"/,
+    (_, prefix) => `${prefix}1234567890abcdef1234"`);
+}
+
 test.use({ serviceWorkers: 'allow' });
+
+for (const retiredBundle of [false, true]) test(retiredBundle
+  ? 'recovers from a cached homepage whose game bundle was retired'
+  : 'recovers from a cached homepage after a markup-only update', async ({ context }) => {
+  const html = await readFile('dist/index.html', 'utf8');
+  const oldEntry = html.match(/assets\/index-[^"]+\.js/)![0];
+  const nextEntry = retiredBundle ? 'assets/index-cache-regression.js' : oldEntry;
+  const mount = '/cybertronlearninggame/';
+  let published = false;
+  const server = createServer(async (request, response) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    let file = url.pathname.slice(mount.length) || 'index.html';
+    const fresh = published && (url.pathname === `${mount}index.html` || url.searchParams.has('__cybertron_refresh'));
+    if (!url.pathname.startsWith(mount) || (file !== 'index.html' && file !== `assets/${basename(file)}`)
+        || (retiredBundle && published && file === oldEntry)) {
+      response.writeHead(404).end();
+      return;
+    }
+    if (file === nextEntry) file = oldEntry;
+    try {
+      const body = file === 'index.html' && fresh
+        ? markUpdated(html).replaceAll(oldEntry, nextEntry).replace('<title>Cybertron Learning Quest</title>', '<title>Fresh release</title>')
+        : await readFile(join('dist', file));
+      const types: Record<string, string> = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
+      response.writeHead(200, {
+        'Content-Type': types[extname(file)] ?? 'application/octet-stream',
+        'Cache-Control': url.pathname === mount && !fresh ? 'max-age=600' : 'no-store',
+      }).end(body);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}${mount}`;
+    const first = await context.newPage();
+    await first.goto(url);
+    await expect(first).toHaveTitle('Cybertron Learning Quest');
+    await first.close();
+    published = true;
+    const returning = await context.newPage();
+    await returning.goto(url);
+    await expect(returning).toHaveTitle('Fresh release');
+    await expect(returning.getByRole('heading', { name: 'Språk / Language' })).toBeVisible();
+    await expect(returning).toHaveURL(`${url}index.html`);
+    await returning.close();
+  } finally {
+    await new Promise<void>(resolve => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    });
+  }
+});
 
 test('starts a fresh game offline with both voice packs available', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Service worker offline emulation is verified in Chromium');
@@ -78,10 +136,10 @@ for (const legacy of [false, true]) {
               .replace(`assets/${originalEntry}`, `assets/${newEntry}`);
           } else if (legacy) {
             contents = contents.replace('    await self.skipWaiting();', '')
-              .replace("response = await fetch(request, { cache: 'no-cache' });", 'return await current.match(index) ?? fetch(request);');
+              .replace("response = await fetch(request, { cache: 'no-store' });", 'return await current.match(index) ?? fetch(request);');
           }
         }
-        if (newRelease && file === 'index.html') contents = contents.toString()
+        if (newRelease && file === 'index.html') contents = markUpdated(contents.toString())
           .replace('<title>Cybertron Learning Quest</title>', '<title>Cybertron Learning Quest · updated</title>')
           .replace(originalEntry, newEntry);
         response.writeHead(200, { 'Content-Type': headers[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(contents);
