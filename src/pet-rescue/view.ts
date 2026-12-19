@@ -57,8 +57,17 @@ export function createPetRescueView(
         <p id="pet-status" role="status" aria-atomic="true"></p>
         <div id="pet-pieces" class="pet-pieces" role="group"></div>
         <div class="pet-actions">
-          <button id="pet-rotate" type="button"></button>
-          <button id="pet-undo" type="button"></button>
+          <button id="pet-rotate" type="button">
+            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <path d="M25 14a10 10 0 1 0-5 11M20 14h6V8"/>
+              <path d="M13 13h6v6h-6z" transform="rotate(45 16 16)"/>
+            </svg>
+          </button>
+          <button id="pet-undo" type="button">
+            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <path d="M12 6 6 12l6 6M6 12h13a7 7 0 0 1 0 14h-6"/>
+            </svg>
+          </button>
         </div>
         <button id="pet-go" type="button"></button>
       </aside>
@@ -185,6 +194,13 @@ export function createPetRescueView(
     render();
   }
 
+  function touchPlacement(cell: Cell): Cell {
+    if (selected === undefined || !origin) return cell;
+    const preview = bridge.preview(selected, turns, origin);
+    // A tap on any part of the valid preview places the piece as shown.
+    return preview.valid && preview.cells.some(part => cellKey(part) === cellKey(cell)) ? origin : cell;
+  }
+
   function place(cell: Cell) {
     if (phase !== 'building') return;
     walkable = [];
@@ -219,10 +235,21 @@ export function createPetRescueView(
       marker.setAttribute('aria-hidden', 'true');
       if (tile === 'G') button.append(gardenArt());
       button.append(marker);
+      let touchAnchor: Cell | undefined;
       button.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') showPreview(cell); });
-      button.addEventListener('pointerdown', event => { if (event.pointerType === 'touch') showPreview(cell); });
-      button.addEventListener('focus', () => showPreview(cell));
-      button.onclick = () => place(cell);
+      button.addEventListener('pointerdown', event => {
+        touchAnchor = event.pointerType === 'touch' ? touchPlacement(cell) : undefined;
+        if (touchAnchor) showPreview(touchAnchor);
+      });
+      button.addEventListener('pointercancel', () => { touchAnchor = undefined; });
+      button.addEventListener('focus', () => {
+        if (!touchAnchor || button.matches(':focus-visible')) showPreview(cell);
+      });
+      button.onclick = event => {
+        const anchor = event.detail > 0 ? touchAnchor ?? cell : cell;
+        touchAnchor = undefined;
+        place(anchor);
+      };
       tiles.set(cellKey(cell), { cell, button, marker });
       grid.append(button);
     }));
@@ -331,8 +358,10 @@ export function createPetRescueView(
       difficulty = speed;
       title.textContent = copy().title;
       back.textContent = `← ${copy().back}`;
-      rotateButton.textContent = `↻ ${copy().rotate}`;
-      undo.textContent = `↶ ${copy().undo}`;
+      rotateButton.setAttribute('aria-label', copy().rotate);
+      rotateButton.title = copy().rotate;
+      undo.setAttribute('aria-label', copy().undo);
+      undo.title = copy().undo;
       tray.setAttribute('aria-label', copy().tray);
       grid.setAttribute('aria-label', copy().board);
       renderSound();
