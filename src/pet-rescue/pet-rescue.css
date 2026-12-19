@@ -69,6 +69,7 @@
 .pet-cell[data-mark=invalid], .pet-cell[data-mark=stop] { outline: 3px dashed #ffd192; outline-offset: -5px; }
 .pet-cell[data-tutorial] { border: 3px solid #ffdc8d; box-shadow: inset 0 0 0 4px #473962; }
 .pet-cell span { position: absolute; right: 12%; bottom: 8%; text-shadow: 0 2px #20203d; }
+.pet-cell :is(span, canvas), .pet-piece span { pointer-events: none; }
 .pet-cell[data-mark=stop] span { color: #ffd192; }
 .pet-hero, .pet-kitten { position: absolute; width: 11.5%; transform: translate(-50%, -51%); pointer-events: none; }
 .pet-kitten { width: 12.5%; }
@@ -112,7 +113,17 @@
 .pet-piece[data-tutorial] { border: 3px solid #ffdc8d; }
 .pet-piece:disabled { opacity: .46; cursor: default; }
 .pet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pet-actions button { padding: 0 4px; }
+.pet-actions button { display: grid; place-items: center; padding: 0 4px; }
+.pet-actions svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
 .pet-actions button:disabled, #pet-go:disabled { opacity: .5; cursor: default; }
 #pet-go { background: #92e8cb; color: #122835; border-color: #c3ffe6; min-height: clamp(48px, 7svh, 76px); }
 #pet-go:hover { background: #b8f5e1; }

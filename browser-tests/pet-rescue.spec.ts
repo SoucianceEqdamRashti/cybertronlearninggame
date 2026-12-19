@@ -116,8 +116,43 @@ test('Edge desktop builds all three bridges, resizes mid-round, and keeps both o
   expect(errors).toEqual([]);
 });
 
+test('icon controls keep their Swedish names and work with the keyboard', async ({ page }) => {
+  await openPetRescue(page, true);
+  const rotate = page.getByRole('button', { name: 'Vrid', exact: true });
+  const undo = page.getByRole('button', { name: 'Ångra', exact: true });
+  for (const control of [rotate, undo]) {
+    await expect(control.locator('svg')).toBeVisible();
+    await expect(control).toHaveText('');
+  }
+  await rotate.press('Enter');
+  await expect(cell(page, 1, 2)).toHaveText('✓');
+  await rotate.press('Enter');
+  await cell(page, 1, 1).press('Enter');
+  await expect(page.locator('#pet-grid [data-placed]')).toHaveCount(2);
+  await undo.press('Enter');
+  await expect(page.locator('#pet-grid [data-placed]')).toHaveCount(0);
+});
+
 test.describe('360 px Swedish touch viewport', () => {
   test.use({ viewport: { width: 360, height: 800 }, hasTouch: true });
+
+  test('tapping either cell of a valid preview places the piece where it is shown', async ({ page }) => {
+    await openPetRescue(page, true);
+    await expect(cell(page, 2, 1)).toHaveText('✓');
+    const marker = (await cell(page, 2, 1).locator('span').boundingBox())!;
+    await page.touchscreen.tap(marker.x + marker.width / 2, marker.y + marker.height / 2);
+    await expect(cell(page, 1, 1)).toHaveAttribute('data-placed', '');
+    await expect(cell(page, 2, 1)).toHaveAttribute('data-placed', '');
+    await expect(cell(page, 3, 1)).not.toHaveAttribute('data-placed', '');
+
+    await piece(page, 2, true).tap();
+    await cell(page, 3, 1).tap();
+    await page.getByRole('button', { name: 'Ångra', exact: true }).tap();
+    await expect(cell(page, 4, 1)).toHaveText('✓');
+    await cell(page, 4, 1).tap();
+    await expect(page.locator('#pet-grid [data-placed]')).toHaveCount(4);
+    await expect(page.locator('#pet-status')).toHaveText('Biten är på plats.');
+  });
 
   test('taps through the tutorial with reduced motion and a shared mute preference', async ({ page }, testInfo) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
