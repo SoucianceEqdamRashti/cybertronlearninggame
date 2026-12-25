@@ -1,8 +1,9 @@
-export type CafeSound = 'pick' | 'chop' | 'sizzle' | 'ready' | 'serve' | 'hint';
+export type CafeSound = 'pick' | 'chop' | 'sizzle' | 'ready' | 'serve' | 'hint' | 'low';
 
 const tones = {
   pick: [490, 690, 0.09], chop: [180, 95, 0.13], sizzle: [420, 230, 0.42],
   ready: [420, 780, 0.22], serve: [580, 1120, 0.5], hint: [290, 215, 0.18],
+  low: [480, 405, 0.22],
 } as const;
 
 export function createCafeSound() {
@@ -33,7 +34,7 @@ export function createCafeSound() {
         const start = audio.currentTime;
         const envelope = audio.createGain();
         envelope.gain.setValueAtTime(0.001, start);
-        envelope.gain.exponentialRampToValueAtTime(effect === 'sizzle' ? 0.24 : 0.075, start + 0.016);
+        envelope.gain.exponentialRampToValueAtTime(effect === 'sizzle' ? 0.24 : effect === 'low' ? 0.04 : 0.075, start + 0.016);
         envelope.gain.exponentialRampToValueAtTime(0.001, start + duration);
         envelope.connect(output);
         const voice = effect === 'sizzle' ? audio.createBufferSource() : audio.createOscillator();

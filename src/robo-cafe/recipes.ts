@@ -123,11 +123,13 @@ function chooseRecipe(orderIndex: number, startingMeals: number): RecipeId {
 }
 
 export const difficulties = {
-  slow: { customers: 1, stationSlots: 1, limit: 0, extras: 0, drinks: false, guidance: 'full' },
-  normal: { customers: 2, stationSlots: 1, limit: 0, extras: 1, drinks: false, guidance: 'gentle' },
-  fast: { customers: 3, stationSlots: 2, limit: 120_000, extras: 2, drinks: true, guidance: 'gentle' },
-  veryFast: { customers: 4, stationSlots: 2, limit: 90_000, extras: 2, drinks: true, guidance: 'none' },
+  slow: { customers: 1, stationSlots: 1, patienceSeconds: 120, allowLate: true, extras: 0, drinks: false, guidance: 'full' },
+  normal: { customers: 2, stationSlots: 1, patienceSeconds: 90, allowLate: false, extras: 1, drinks: false, guidance: 'gentle' },
+  fast: { customers: 3, stationSlots: 2, patienceSeconds: 75, allowLate: false, extras: 2, drinks: true, guidance: 'gentle' },
+  veryFast: { customers: 4, stationSlots: 2, patienceSeconds: 60, allowLate: false, extras: 2, drinks: true, guidance: 'none' },
 } as const;
+
+export const cafeTiming = { extraStepSeconds: 10, arrivalMs: 8000, lowFraction: 0.25, middleFraction: 0.5 } as const;
 
 export type Step = { id: string; station: Station; portions: readonly Portion[]; after: readonly string[]; duration: number };
 
@@ -146,5 +148,8 @@ export function menu(speed: Speed, orderIndex: number, startingMeals: number) {
   if (finish) steps.push({ id: 'finish', station: finish, portions: [], after: ['plate'], duration: 4200 });
   const beverage: Portion[] = drink ? [['orange', 1], ['water', 1]] : [];
   if (drink) steps.push({ id: 'drink', station: 'mix', portions: beverage, after: [], duration: 1500 });
-  return { recipe, food, beverage, drink, steps };
+  const basicPreparations = prep.filter(([, items]) => base.some(([item]) => items.includes(item))).length;
+  const basicSteps = basicPreparations + 1 + Number(Boolean(finish));
+  const patienceMs = (level.patienceSeconds + (steps.length - basicSteps) * cafeTiming.extraStepSeconds) * 1000;
+  return { recipe, food, beverage, drink, steps, patienceMs };
 }

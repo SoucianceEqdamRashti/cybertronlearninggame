@@ -241,8 +241,10 @@ function sprite(id: string, drawSprite: (p: Paint) => void, className: string) {
 }
 
 export const cafeArt = (art: Art) => sprite(art, p => draw(p, art), 'cafe-art');
-export const customerArt = (id: number, happy: boolean) =>
-  sprite(`customer-${id}-${happy}`, p => robot(p, id, happy), 'cafe-robot');
+export function customerArt(id: number, happy: boolean) {
+  const design = id % bodies.length;
+  return sprite(`customer-${design}-${happy}`, p => robot(p, design, happy), 'cafe-robot');
+}
 export const guestChefArt = () => sprite('chef', p => staff(p, true), 'cafe-guest-chef');
 
 export function cafeCardArt(hero: HTMLCanvasElement) {

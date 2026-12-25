@@ -10,7 +10,9 @@ Use the back button to return to the game picker with your choices. Select a gam
 
 ## Cybertron Robo Café
 
-Choose a customer's ticket, match its pictures and quantities at the fridge and pantry, and tap the kitchen stations shown on the ticket. The shelves restock when you switch orders, drawing from 50 ingredients across the café menu. Fruit salad and sushi appear in the opening shift at every level. Both languages display the café in uppercase. Take the tray and serve it to the matching seat. **How to play** pauses the shift while you read. Easy and Normal have no countdown. On the two higher levels, a countdown offers a bonus cube while the customer waits. Served meals unlock recipes for future shifts and diner decorations on this device. Restart starts a fresh shift and keeps your collection.
+Choose a customer's ticket, match its pictures and quantities at the fridge and pantry, and tap the kitchen stations shown on the ticket. Take the tray and serve it to the matching seat. The shelves draw from 50 ingredients as orders change. Fruit salad and sushi appear in the opening shift at every level.
+
+Customer patience starts at 120 seconds on Easy, 90 on Normal, 75 on Difficult, and 60 on Very Difficult. Each step beyond the basic version of the recipe adds 10 seconds. New seats open gradually. The clock stops during the tutorial, pause and help dialogs, and when the browser is inactive. On Easy an overdue customer stays and the bonus cube expires. On higher levels an overdue customer says goodbye and a new customer takes their place. Cubes already earned count toward your collection, and the next unlock appears at the top of the café.
 
 ## Robot Pet Rescue
 
