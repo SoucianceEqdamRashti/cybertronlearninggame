@@ -3,18 +3,19 @@ import { gameCardArt, gameChoices, gamePickerCopy, type GameChoice } from './gam
 import { locales, type Language } from './locale';
 import type { Speed } from './movement';
 import { portrait } from './sprite-art';
+import { guestChefArt } from './robo-cafe/art';
 import { avatars, type Avatar } from './worlds';
 
 export const welcomeCopy = {
   'en-GB': {
     difficulty: 'How hard?', character: 'Choose your hero', back: 'Back',
     levels: ['Easy', 'Normal', 'Difficult', 'Very Difficult'], listen: 'Listen', next: 'Next',
-    settings: 'Settings', learning: 'Learning', changeChoice: 'Change difficulty or hero',
+    settings: 'Settings', learning: 'Learning', changeChoice: 'Change difficulty or hero', cafeChef: 'Chef Pixel',
   },
   'sv-SE': {
     difficulty: 'Hur svårt?', character: 'Välj din hjälte', back: 'Tillbaka',
     levels: ['Lätt', 'Normal', 'Svår', 'Mycket svår'], listen: 'Lyssna', next: 'Nästa',
-    settings: 'Inställningar', learning: 'Övningar', changeChoice: 'Ändra svårighet eller hjälte',
+    settings: 'Inställningar', learning: 'Övningar', changeChoice: 'Ändra svårighet eller hjälte', cafeChef: 'Kock Pixel',
   },
 };
 
@@ -33,7 +34,7 @@ export function instruction(language: Language, cue: 'difficulty' | 'character' 
   return instructions[`./lesson-audio/${language.toLowerCase()}-${cue}.wav`];
 }
 
-export type Choice = { speed: Speed; avatar: Avatar };
+export type Choice = { speed: Speed; avatar: Avatar; cafeChef?: true };
 const previousStep = { game: 'language', difficulty: 'game', character: 'difficulty' } as const;
 type Step = 'language' | keyof typeof previousStep;
 
@@ -107,6 +108,12 @@ export function onboarding(state: CampaignCheckpoint,
           choice = { speed, avatar: hero };
           start(game, language, choice);
         }).prepend(portrait(hero, hero === 'repair' ? state.form : 'standard'));
+      }
+      if (game === 'cafe') {
+        card(copy.cafeChef, () => {
+          choice = { speed, avatar: 'repair', cafeChef: true };
+          start(game, language, choice);
+        }).prepend(guestChefArt());
       }
     } else {
       const games = gamePickerCopy[language];

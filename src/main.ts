@@ -8,6 +8,7 @@ import { renderCampaignMenu, type LevelSelection } from './campaign-menu';
 import { createRescueView } from './energon/view';
 import { createRescueSound } from './energon/sound';
 import { createPetRescueView } from './pet-rescue/view';
+import { createCafeView } from './robo-cafe/view';
 import { gamePickerCopy } from './game-cards';
 import type { AudioLevels } from './local-save';
 import { locales, type Language } from './locale';
@@ -661,6 +662,8 @@ briefing.hidden = true;
 const rescueSound = createRescueSound();
 const rescue = createRescueView(document.querySelector<HTMLElement>('#energon')!, returnToGames, rescueSound);
 const petRescue = createPetRescueView(document.querySelector<HTMLElement>('#pet-rescue')!, returnToGames, rescueSound);
+const cafe = createCafeView(document.querySelector<HTMLElement>('#robo-cafe')!, returnToGames, () => audioLevels.effects);
+const alternateGames = { energon: rescue, pet: petRescue };
 let mazeChoice: (Choice & { language: Language }) | undefined;
 
 function openMaze(language: Language, choice: Choice) {
@@ -702,8 +705,9 @@ const picker = onboarding(campaign.state, (game, language, choice) => {
     openMaze(language, choice);
   } else {
     picker.hide();
-    const view = game === 'energon' ? rescue : petRescue;
-    view.show(language, choice.speed, choice.avatar, choice.avatar === 'repair' ? campaign.state.form : 'standard');
+    const form = choice.avatar === 'repair' ? campaign.state.form : 'standard';
+    if (game === 'cafe') cafe.show(language, choice.speed, choice.avatar, form, choice.cafeChef);
+    else alternateGames[game].show(language, choice.speed, choice.avatar, form);
   }
 }, source => {
   if (source) void playPrompt(source);
@@ -714,6 +718,7 @@ function returnToGames() {
   mazeScreen.hidden = true;
   rescue.hide();
   petRescue.hide();
+  cafe.hide();
   settings.open = false;
   clearMovementInput();
   musicOutput.stop(false);

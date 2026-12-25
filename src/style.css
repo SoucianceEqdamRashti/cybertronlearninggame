@@ -128,7 +128,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 [data-step=language] #choices { max-width: 580px; }
-[data-step=game] #choices { max-width: 840px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-step=game] #choices { max-width: 840px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #choices button {
   display: flex;
   flex-direction: column;
@@ -148,7 +148,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
 #choices button:is(:hover,:focus-visible) { border-color: #83faff; background: #423982; }
 #choices button:active { transform: translateY(4px); }
 #choices svg { width: 68%; border-radius: 8px; box-shadow: 0 4px #151133; }
-#choices canvas { width: min(75%,124px); image-rendering: pixelated; filter: drop-shadow(0 6px #110c32); }
+#choices :is(canvas, .cafe-guest-chef) { width: min(75%,124px); image-rendering: pixelated; filter: drop-shadow(0 6px #110c32); }
 #choices span::before { content: attr(data-stars); color: #ffda63; font-size: clamp(24px,3vw,38px); text-shadow: 0 3px #b95926; }
 [data-step=difficulty] #choices button:first-child {
   border-color: #71ffd0;
@@ -159,21 +159,25 @@ button:focus-visible, select:focus-visible { outline: 3px solid #54e6ff; outline
   #choices button { min-height: 136px; gap: 8px; }
   #choices canvas { width: 84px; }
   #choices button:nth-child(5) { grid-column: 1 / -1; flex-direction: row; min-height: 64px; }
-  #choices button:nth-child(5) canvas { width: 54px; }
+  #choices button:nth-child(5) :is(canvas, .cafe-guest-chef) { width: 54px; }
 }
 @media (max-height: 500px) {
   #welcome { padding: 8px 14px 14px; }
   .brand { display: none; }
   #question { font-size: 1.7rem; margin-bottom: 12px; }
   #choices button { min-height: 98px; gap: 6px; padding: 6px; font-size: 1rem; }
-  #choices canvas, #choices svg { width: 72px; }
+  #choices :is(canvas, .cafe-guest-chef), #choices svg { width: 72px; }
   #choices:has(:nth-child(5)) { grid-template-columns: repeat(5,minmax(0,1fr)); }
 }
 [data-step=game] #choices button { justify-content: flex-start; padding: 10px 8px 16px; }
 [data-step=game] #choices canvas { width: 100%; max-width: 304px; border-radius: 12px; filter: none; }
 [data-step=game] #choices button:nth-child(2) { border-color: #69e5d7; }
-[data-step=game] #choices button:last-child { border-color: #ffd192; }
+[data-step=game] #choices button:nth-child(3) { border-color: #ffd192; }
+[data-step=game] #choices button:nth-child(4) { border-color: #a0f4e3; }
 #change-choice { margin-top: 20px; }
+@media (min-width: 551px) and (max-width: 740px) {
+  [data-step=game] #choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 550px) {
   [data-step=game] #choices { max-width: 300px; grid-template-columns: 1fr; }
   [data-step=game] #choices button { min-height: 0; gap: 7px; }

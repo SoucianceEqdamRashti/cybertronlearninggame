@@ -3,10 +3,14 @@
 ## Start playing
 
 1. Tap the Swedish or British flag.
-2. Pick **Maze / Labyrint**, **Energon Rescue / Energonräddningen** or **Robot Pet Rescue / Robotdjursräddningen**.
+2. Pick **Maze / Labyrint**, **Energon Rescue / Energonräddningen**, **Robot Pet Rescue / Robotdjursräddningen**, or **Cybertron Robo Café / Robotkaféet**.
 3. Pick **Easy / Lätt**, **Normal**, **Difficult / Svår** or **Very Difficult / Mycket svår**, then choose your hero to start.
 
 Use the back button to return to the game picker with your choices. Select a game to play with the same choices, or use **Change difficulty or hero** to update them.
+
+## Cybertron Robo Café
+
+Choose a customer's ticket, match its pictures and quantities at the fridge and pantry, and tap the kitchen stations shown on the ticket. Take the tray and serve it to the matching seat. **How to play** pauses the shift while you read. Easy and Normal have no countdown. On the two higher levels, a countdown offers a bonus cube while the customer waits. Served meals unlock recipes and diner decorations on this device. Restart starts a fresh shift and keeps your collection.
 
 ## Robot Pet Rescue
 
