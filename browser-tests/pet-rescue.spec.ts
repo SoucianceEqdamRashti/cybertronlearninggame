@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function openPetRescue(page: Page, swedish = false, difficulty = swedish ? 'Lätt' : 'Easy') {
   await page.goto('/');
   await page.getByRole('button', { name: swedish ? 'Svenska' : 'English', exact: true }).click();
-  await expect(page.locator('#choices canvas')).toHaveCount(3);
+  await expect(page.locator('#choices canvas')).toHaveCount(4);
   await page.getByRole('button', { name: swedish ? 'Robotdjursräddningen' : 'Robot Pet Rescue', exact: true }).click();
   await page.getByRole('button', { name: difficulty, exact: true }).click();
   await page.getByRole('button', { name: 'Nova', exact: true }).click();

@@ -1,19 +1,21 @@
 import { createLaunchpadArt, createShipArt } from './energon/launch-art';
 import { petCardArt } from './pet-rescue/art';
+import { cafeCardArt } from './robo-cafe/art';
 import { portrait } from './sprite-art';
 import { worlds, type Avatar, type Form } from './worlds';
 
-export const gameChoices = ['maze', 'energon', 'pet'] as const;
+export const gameChoices = ['maze', 'energon', 'pet', 'cafe'] as const;
 export type GameChoice = typeof gameChoices[number];
 
 export const gamePickerCopy = {
-  'en-GB': { title: 'Choose a game', back: 'Game selection', maze: 'Maze', energon: 'Energon Rescue', pet: 'Robot Pet Rescue' },
-  'sv-SE': { title: 'Välj ett spel', back: 'Spelval', maze: 'Labyrint', energon: 'Energonräddningen', pet: 'Robotdjursräddningen' },
+  'en-GB': { title: 'Choose a game', back: 'Game selection', maze: 'Maze', energon: 'Energon Rescue', pet: 'Robot Pet Rescue', cafe: 'Cybertron Robo Café' },
+  'sv-SE': { title: 'Välj ett spel', back: 'Spelval', maze: 'Labyrint', energon: 'Energonräddningen', pet: 'Robotdjursräddningen', cafe: 'Robotkaféet' },
 };
 
 export function gameCardArt(game: GameChoice, avatar: Avatar, form: Form) {
   const hero = portrait(avatar, form);
   if (game === 'pet') return petCardArt(hero);
+  if (game === 'cafe') return cafeCardArt(hero);
   const canvas = createLaunchpadArt();
   const ctx = canvas.getContext('2d')!;
   if (game === 'energon') {
