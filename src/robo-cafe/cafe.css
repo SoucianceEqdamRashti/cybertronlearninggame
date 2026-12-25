@@ -58,7 +58,9 @@
   min-height: clamp(64px, 8vh, 105px);
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: var(--cafe-space);
+  grid-template-areas: "identity stats controls" "identity unlock controls";
+  gap: 2px var(--cafe-space);
+  padding-block: 4px;
   align-items: center;
   border-bottom: 2px solid #428d95;
 }
@@ -67,6 +69,7 @@
   align-items: center;
   gap: 8px;
 }
+.cafe-identity { grid-area: identity; }
 .cafe-identity :is(canvas, .cafe-guest-chef) {
   width: clamp(47px, 5vw, 96px);
   height: auto;
@@ -77,8 +80,15 @@
   letter-spacing: -.045em;
   outline: none;
 }
-.cafe-level, .cafe-tally { color: #bad1e3; font-weight: 650; font-size: clamp(.85rem, 1vw, 1.36rem); }
-.cafe-stats { justify-content: center; flex-wrap: wrap; }
+.cafe-chef, .cafe-tally { color: #bad1e3; font-weight: 650; font-size: clamp(.85rem, 1vw, 1.36rem); }
+.cafe-stats { grid-area: stats; justify-content: center; flex-wrap: wrap; }
+.cafe-collection {
+  grid-area: unlock;
+  text-align: center;
+  color: var(--cafe-amber);
+  font-size: clamp(.75rem, .9vw, 1.2rem);
+  font-weight: 750;
+}
 .cafe-wallet {
   gap: 0;
   color: var(--cafe-aqua);
@@ -89,12 +99,12 @@
   font-size: var(--cafe-control);
 }
 .cafe-wallet .cafe-art { width: clamp(27px, 2.9vw, 52px); }
-.cafe-controls { justify-content: flex-end; gap: clamp(4px, .6vw, 12px); }
+.cafe-controls { grid-area: controls; justify-content: flex-end; gap: clamp(4px, .6vw, 12px); }
 #robo-cafe [data-control="mute"][aria-pressed="false"] { color: #9eafbf; text-decoration: line-through; }
 .cafe-surface {
   min-height: calc(100svh - clamp(64px, 8vh, 105px) - var(--cafe-space));
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   gap: clamp(8px, 1.3vh, 20px);
 }
 .cafe-orders {
@@ -113,13 +123,7 @@
 }
 .cafe-order-heading h2, .cafe-kitchen-heading h2 { font-size: clamp(1.16rem, 1.55vw, 2.4rem); }
 .cafe-seats { display: none; }
-.cafe-coach {
-  flex: 1;
-  color: var(--cafe-amber);
-  font-size: clamp(.95rem, 1.25vw, 1.85rem);
-  font-weight: 750;
-}
-#robo-cafe [data-control="skip"] { min-height: 44px; font-size: clamp(.84rem, 1vw, 1.2rem); }
+#robo-cafe [data-control="skip"] { margin-inline-start: auto; min-height: 44px; font-size: clamp(.84rem, 1vw, 1.2rem); }
 .cafe-tickets {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -143,6 +147,7 @@
 .cafe-ticket:only-child { width: min(100%, 74rem); }
 .cafe-ticket[data-selected="true"] { border-color: var(--cafe-aqua); }
 .cafe-ticket[data-served="true"] { border-color: #91e9a1; background: #1c493d; }
+.cafe-ticket[data-state="left"] { border-color: #7a8ea4; }
 #robo-cafe .cafe-ticket-head {
   display: flex;
   align-items: center;
@@ -217,7 +222,22 @@
 .cafe-delivery { animation: cafe-delivered .8s ease-out both; }
 .cafe-delivery .cafe-art { width: clamp(23px, 2vw, 42px); }
 .cafe-platter .cafe-art + .cafe-art { width: clamp(20px, 3vw, 53px); margin-left: -16%; }
-.cafe-bonus { color: var(--cafe-amber); display: grid; gap: 3px; text-align: right; }
+.cafe-goodbye, .cafe-bonus-ended { color: var(--cafe-amber); }
+.cafe-patience {
+  --meter: #83f0ac;
+  flex: 1;
+  max-width: 20rem;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--meter);
+  font-variant-numeric: tabular-nums;
+}
+.cafe-clock { font-size: 1.2em; }
+.cafe-seconds { min-width: 3em; text-align: end; }
+.cafe-patience[data-band="middle"] { --meter: var(--cafe-amber); }
+.cafe-patience[data-band="low"] { --meter: #ff9a9a; }
 #robo-cafe progress {
   display: block;
   appearance: none;
@@ -231,7 +251,7 @@
 #robo-cafe progress::-webkit-progress-value { background: var(--meter, #76efcd); border-radius: 5px; }
 #robo-cafe progress::-moz-progress-bar { background: var(--meter, #76efcd); border-radius: 5px; }
 .cafe-energy { width: clamp(35px, 30%, 130px); }
-.cafe-countdown { width: 100%; --meter: #edac61; }
+.cafe-countdown { flex: 1; min-width: 0; width: 100%; }
 .cafe-message { color: #ffe3a2; font-weight: 750; font-size: clamp(.92rem, 1.15vw, 1.6rem); min-height: 1.35em; }
 .cafe-kitchen {
   min-width: 0;
@@ -333,7 +353,6 @@
 .cafe-shelf h3 .cafe-art { width: clamp(25px, 2.5vw, 50px); }
 .cafe-ingredients { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(82px, 7vw, 154px)), 1fr)); gap: clamp(3px, .37vw, 9px); }
 #robo-cafe .cafe-ingredients button { font-size: clamp(.76rem, .93vw, 1.32rem); }
-.cafe-footer { min-height: 21px; color: #c8d6ed; font-size: clamp(.82rem, 1vw, 1.4rem); }
 .cafe-modal {
   width: min(94%, 520px);
   padding: clamp(15px, 4vw, 36px);
@@ -387,8 +406,13 @@
   .cafe-surface:has(.cafe-ticket:nth-child(4)) .cafe-workbench { min-height: clamp(130px, 20vh, 360px); }
 }
 @media (max-width: 1020px) {
-  .cafe-top { grid-template-columns: 1fr auto; gap: 3px 10px; padding-block: 5px; }
-  .cafe-controls { grid-column: 1 / -1; justify-content: start; flex-wrap: wrap; }
+  .cafe-top {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "identity stats" "unlock unlock" "controls controls";
+    gap: 3px 10px;
+    padding-block: 5px;
+  }
+  .cafe-controls { justify-content: start; flex-wrap: wrap; }
   .cafe-tickets { grid-auto-columns: minmax(min(82vw, 270px), 1fr); }
   .cafe-seats { display: flex; gap: 5px; }
   #robo-cafe .cafe-seats button { font-size: .9rem; }
@@ -402,12 +426,11 @@
   .cafe-identity { gap: 4px; }
   .cafe-identity :is(canvas, .cafe-guest-chef) { width: 37px; }
   .cafe-stats { align-items: end; gap: 3px; flex-direction: column; }
-  .cafe-tally, .cafe-level { font-size: .72rem; }
+  .cafe-tally, .cafe-chef { font-size: .72rem; }
   .cafe-controls { justify-content: space-between; width: 100%; }
   #robo-cafe .cafe-controls button { font-size: .86rem; padding-inline: 5px; }
   .cafe-order-heading { gap: 5px; }
   .cafe-order-heading h2 { font-size: .98rem; }
-  .cafe-coach { font-size: .83rem; line-height: 1.1; }
   #robo-cafe [data-control="skip"] { max-width: 78px; padding: 2px 4px; }
   .cafe-tickets { grid-auto-columns: 84%; }
   .cafe-ticket:only-child { width: 100%; }
@@ -424,7 +447,6 @@
   #robo-cafe .cafe-station button { font-size: .8rem; }
   .cafe-shelves { grid-template-columns: 1fr; gap: 5px; }
   .cafe-ingredients { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cafe-footer { min-height: 0; }
 }
 @media (max-height: 440px) and (max-width: 1020px) {
   .cafe-orders { position: static; }

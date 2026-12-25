@@ -44,30 +44,27 @@ const words: Record<Language, Record<ArtWord, string>> = {
 
 type Feedback = Exclude<CafeResult, 'blocked' | 'tray' | 'served' | 'picked' | 'working'>;
 type Copy = {
-  title: string; menu: string; pause: string; resume: string; restart: string; sound: string; help: string;
-  skip: string; tutorial: string; meals: string; orders: string; stations: string; chef: string; waiter: string;
-  serve: string; cancelTray: string; ready: string; cooking: string; waiting: string; seat: string; energy: string;
-  bonus: string; patient: string; done: string; again: string; thisShift: string; orderFor: string;
-  ticket: string; choose: string; pick: string; prep: string; carry: string; deliver: string; more: string;
-  great: string; paused: string; helpSteps: readonly string[]; progress: string; decor: readonly string[];
-  newUnlock: string; nextUnlock: string; pickAny: string; wait: string; tutorialDone: string;
+  menu: string; pause: string; resume: string; restart: string; sound: string; help: string;
+  skip: string; meals: string; orders: string; stations: string; waiter: string;
+  serve: string; cancelTray: string; ready: string; cooking: string; seat: string; energy: string;
+  patience: string; seconds: string; bonusEnded: string; goodbye: string;
+  done: string; again: string; thisShift: string; orderFor: string;
+  great: string; paused: string; helpSteps: readonly string[]; decor: readonly string[];
+  nextUnlock: string; allUnlocked: string;
   feedback: Record<Feedback, string>;
 };
 
 const ui: Record<Language, Copy> = {
   'en-GB': {
-    title: 'Robo Café', menu: 'Games', pause: 'Pause', resume: 'Resume', restart: 'Restart', sound: 'Sound',
-    help: 'How to play', skip: 'Skip tutorial', tutorial: 'First order', meals: 'Meals served', orders: 'Orders',
-    stations: 'Kitchen', chef: 'Chef', waiter: 'Waiter', serve: 'Serve', cancelTray: 'Put tray back',
-    ready: 'Ready!', cooking: 'In progress', waiting: 'Waiting for food', seat: 'Seat', energy: 'Robot energy',
-    bonus: 'Bonus cube', patient: 'Happy to wait', done: 'Great shift!', again: 'Play again',
-    thisShift: 'Cubes earned this shift', orderFor: 'Order for', ticket: 'Order ticket', choose: 'Choose an order.',
-    pick: 'Pick', prep: 'Use', carry: 'Take your tray.', deliver: 'Serve seat', more: 'More orders →',
+    menu: 'Games', pause: 'Pause', resume: 'Resume', restart: 'Restart', sound: 'Sound',
+    help: 'How to play', skip: 'Skip tutorial', meals: 'Meals served', orders: 'Orders',
+    stations: 'Kitchen', waiter: 'Waiter', serve: 'Serve', cancelTray: 'Put tray back',
+    ready: 'Ready!', cooking: 'In progress', seat: 'Seat', energy: 'Robot energy',
+    patience: 'Customer patience', seconds: 'seconds left', bonusEnded: 'Bonus ended', goodbye: 'See you soon!',
+    done: 'Great shift!', again: 'Play again', thisShift: 'Cubes earned this shift', orderFor: 'Order for',
     great: 'Yum! Robot recharged!', paused: 'The kitchen is paused.',
     helpSteps: ['Tap an order. Match its pictures and count each ingredient.', 'Use the kitchen stations shown on the ticket.', 'Take the tray and tap Serve at the matching seat.'],
-    progress: 'Collection', decor: ['Moon lamp', 'Neon star'],
-    newUnlock: 'New unlock', nextUnlock: 'Next unlock at', pickAny: 'Match the ingredients on your ticket.',
-    wait: 'Watch the station bars fill.', tutorialDone: 'You served your first order!',
+    decor: ['Moon lamp', 'Neon star'], nextUnlock: 'Next unlock at', allUnlocked: 'All unlocked',
     feedback: {
       wrongIngredient: 'Try a picture from this ticket.', enough: 'You already have enough of that ingredient.',
       wrongStation: 'Look at the next step on the ticket.', busy: 'This station is busy. Try another task.',
@@ -75,18 +72,16 @@ const ui: Record<Language, Copy> = {
     },
   },
   'sv-SE': {
-    title: 'Robotkaféet', menu: 'Spel', pause: 'Pausa', resume: 'Fortsätt', restart: 'Börja om', sound: 'Ljud',
-    help: 'Så spelar du', skip: 'Hoppa över guiden', tutorial: 'Första beställningen', meals: 'Serverade rätter',
-    orders: 'Beställningar', stations: 'Kök', chef: 'Kock', waiter: 'Servitör', serve: 'Servera',
-    cancelTray: 'Ställ tillbaka brickan', ready: 'Klart!', cooking: 'På gång', waiting: 'Väntar på mat',
-    seat: 'Plats', energy: 'Robotens energi', bonus: 'Bonuskub', patient: 'Väntar gärna', done: 'Bra jobbat!',
-    again: 'Spela igen', thisShift: 'Kuber under det här passet', orderFor: 'Beställning till', ticket: 'Beställningskort',
-    choose: 'Välj en beställning.', pick: 'Välj', prep: 'Använd', carry: 'Ta din bricka.', deliver: 'Servera plats', more: 'Fler beställningar →',
+    menu: 'Spel', pause: 'Pausa', resume: 'Fortsätt', restart: 'Börja om', sound: 'Ljud',
+    help: 'Så spelar du', skip: 'Hoppa över guiden', meals: 'Serverade rätter',
+    orders: 'Beställningar', stations: 'Kök', waiter: 'Servitör', serve: 'Servera',
+    cancelTray: 'Ställ tillbaka brickan', ready: 'Klart!', cooking: 'På gång',
+    seat: 'Plats', energy: 'Robotens energi',
+    patience: 'Kundens tålamod', seconds: 'sekunder kvar', bonusEnded: 'Bonusen är slut', goodbye: 'Vi ses snart!',
+    done: 'Bra jobbat!', again: 'Spela igen', thisShift: 'Kuber under det här passet', orderFor: 'Beställning till',
     great: 'Mums! Roboten är laddad!', paused: 'Köket är pausat.',
     helpSteps: ['Tryck på en beställning. Matcha bilderna och räkna ingredienserna.', 'Använd stationerna som visas på kortet.', 'Ta brickan och tryck på Servera vid rätt plats.'],
-    progress: 'Samling', decor: ['Månlampa', 'Neonstjärna'],
-    newUnlock: 'Nytt i samlingen', nextUnlock: 'Nästa vid', pickAny: 'Matcha ingredienserna på kortet.',
-    wait: 'Se hur mätarna fylls.', tutorialDone: 'Du serverade din första beställning!',
+    decor: ['Månlampa', 'Neonstjärna'], nextUnlock: 'Nästa vid', allUnlocked: 'Allt upplåst',
     feedback: {
       wrongIngredient: 'Prova en bild från beställningskortet.', enough: 'Du har redan tillräckligt av den ingrediensen.',
       wrongStation: 'Titta på nästa steg på kortet.', busy: 'Stationen är upptagen. Prova något annat så länge.',
