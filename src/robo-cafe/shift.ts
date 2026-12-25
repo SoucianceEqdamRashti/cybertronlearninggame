@@ -1,8 +1,11 @@
 import type { Speed } from '../movement';
-import { difficulties, menu, type Ingredient, type Station, type Step } from './recipes';
+import { difficulties, ingredients, menu, shiftSize, type Ingredient, type Station, type Step, type StorageArea } from './recipes';
 
-export const shiftSize = 8;
+export { shiftSize } from './recipes';
 export const celebrationMs = 1350;
+const stockByStorage = (storage: StorageArea) =>
+  (Object.keys(ingredients) as Ingredient[]).filter(item => ingredients[item].storage === storage);
+const shelves = { fridge: stockByStorage('fridge'), pantry: stockByStorage('pantry') };
 
 export type Order = ReturnType<typeof menu> & {
   id: number;
@@ -40,11 +43,21 @@ export class CafeShift {
   private fillSeats() {
     while (this.orders.length < this.level.customers && this.nextOrder < shiftSize) {
       const id = this.nextOrder++;
-      const ticket = menu(this.speed, id, this.startingMeals + this.meals);
+      const ticket = menu(this.speed, id, this.startingMeals);
       const needs: Order['needs'] = {};
       for (const [item, count] of [...ticket.food, ...ticket.beverage]) needs[item] = (needs[item] ?? 0) + count;
       this.orders.push({ ...ticket, id, needs, picked: {}, jobs: {}, remaining: this.level.limit, started: false });
     }
+  }
+
+  stock(storage: StorageArea): Ingredient[] {
+    const order = this.selectedOrder;
+    if (!order || order.servedFor !== undefined) return [];
+    const shelf = shelves[storage];
+    const offset = (this.startingMeals + order.id * 3) % shelf.length;
+    const rotated = [...shelf.slice(offset), ...shelf.slice(0, offset)];
+    const extra = rotated.find(item => order.needs[item] === undefined);
+    return rotated.filter(item => item === extra || order.needs[item] !== undefined);
   }
 
   select(id: number) {

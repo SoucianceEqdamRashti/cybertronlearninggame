@@ -1,4 +1,5 @@
 #robo-cafe {
+  text-transform: uppercase;
   --cafe-ink: #101927;
   --cafe-panel: #17283e;
   --cafe-edge: #36536f;
@@ -17,6 +18,7 @@
 #robo-cafe :is(h1, h2, h3) { margin: 0; line-height: 1.08; }
 #robo-cafe :is(h2, h3) { color: var(--cafe-aqua); }
 #robo-cafe button {
+  text-transform: inherit;
   position: relative;
   min-height: 44px;
   min-width: 44px;
@@ -329,7 +331,7 @@
 .cafe-shelf:nth-child(2) { border-color: #765d69; background: #27273e; }
 .cafe-shelf h3 { display: flex; align-items: center; gap: 5px; font-size: clamp(1rem, 1.35vw, 1.9rem); }
 .cafe-shelf h3 .cafe-art { width: clamp(25px, 2.5vw, 50px); }
-.cafe-ingredients { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 65px), 1fr)); gap: clamp(3px, .37vw, 9px); }
+.cafe-ingredients { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(82px, 7vw, 154px)), 1fr)); gap: clamp(3px, .37vw, 9px); }
 #robo-cafe .cafe-ingredients button { font-size: clamp(.76rem, .93vw, 1.32rem); }
 .cafe-footer { min-height: 21px; color: #c8d6ed; font-size: clamp(.82rem, 1vw, 1.4rem); }
 .cafe-modal {
@@ -421,7 +423,7 @@
   .cafe-station { padding: 2px; grid-template-rows: 1fr minmax(14px, auto); border-width: 1px; }
   #robo-cafe .cafe-station button { font-size: .8rem; }
   .cafe-shelves { grid-template-columns: 1fr; gap: 5px; }
-  .cafe-ingredients { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cafe-ingredients { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cafe-footer { min-height: 0; }
 }
 @media (max-height: 440px) and (max-width: 1020px) {

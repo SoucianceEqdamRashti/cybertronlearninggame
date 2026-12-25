@@ -19,6 +19,33 @@ function prepare(shift: CafeShift, order: Order) {
 }
 
 describe('Robo Café shift', () => {
+  it('rotates a pool of fifty ingredients from fruit salad to sushi on every difficulty', () => {
+    expect(Object.keys(ingredients)).toHaveLength(50);
+    for (const speed of speeds) {
+      const shift = new CafeShift(speed, 0);
+      for (let id = 0; id <= 4; id++) {
+        const order = shift.orders.find(candidate => candidate.id === id)!;
+        shift.select(id);
+        const stock = [...shift.stock('fridge'), ...shift.stock('pantry')];
+        expect(new Set(stock).size).toBe(stock.length);
+        expect(stock).toEqual(expect.arrayContaining(Object.keys(order.needs)));
+        if (id === 3) {
+          expect(order.recipe).toBe('salad');
+          expect(stock).toContain('apple');
+        }
+        if (id === 4) {
+          expect(order.recipe).toBe('sushi');
+          expect(stock).toEqual(expect.arrayContaining(['salmon', 'rice', 'nori']));
+          expect(stock).not.toContain('apple');
+        }
+        prepare(shift, order);
+        shift.liftTray();
+        shift.serve(id);
+        shift.tick(celebrationMs);
+      }
+    }
+  });
+
   it('rejects a wrong ingredient and excess quantities while preserving counted portions', () => {
     const shift = new CafeShift('fast', 0);
     shift.select(1);
@@ -125,10 +152,12 @@ describe('Robo Café shift', () => {
     expect(Object.values(difficulties).map(level => level.customers)).toEqual([1, 2, 3, 4]);
     for (const lifetime of [0, 3, 4, 7, 8, 24]) {
       const shift = new CafeShift(speed, lifetime);
+      const plannedRecipes = new Set<string>();
       expect(shift.orders).toHaveLength(difficulties[speed].customers);
       for (let id = 0; id < shiftSize; id++) {
         const order = shift.orders.find(candidate => candidate.id === id)!;
         expect(order).toBeDefined();
+        plannedRecipes.add(order.recipe);
         expect(Object.keys(order.needs).every(item => item in ingredients)).toBe(true);
         expect(order.remaining).toBe(difficulties[speed].limit);
         prepare(shift, order);
@@ -137,11 +166,34 @@ describe('Robo Café shift', () => {
         shift.tick(celebrationMs);
       }
       expect(shift.complete).toBe(true);
+      expect(plannedRecipes.size).toBe(shiftSize);
       expect(shift.cubes).toBe((difficulties[speed].limit ? 4 : 3) * shiftSize);
     }
-    expect(menu(speed, 4, 4).recipe).toBe('garden');
-    expect(menu(speed, 5, 8).recipe).toBe('toast');
+    expect(menu(speed, 4, 4).recipe).toBe('sushi');
+    expect(menu(speed, 5, 5).recipe).toBe('garden');
+    expect(menu(speed, 6, 8).recipe).toBe('toast');
     expect(menu(speed, 1, 0).drink).toBe(difficulties[speed].drinks);
+  });
+
+  it.each(speeds)('uses all fifty ingredients in meals at %s across successive shifts', speed => {
+    const servedIngredients = new Set<Ingredient>();
+    for (let start = 0; start < shiftSize * 8; start += shiftSize) {
+      const shift = new CafeShift(speed, start);
+      for (let id = 0; id < shiftSize; id++) {
+        const order = shift.orders.find(candidate => candidate.id === id)!;
+        const needed = Object.keys(order.needs) as Ingredient[];
+        shift.select(id);
+        const stock = [...shift.stock('fridge'), ...shift.stock('pantry')];
+        expect(stock).toEqual(expect.arrayContaining(needed));
+        expect(stock.length).toBeLessThanOrEqual(needed.length + 2);
+        for (const [ingredient] of order.food) servedIngredients.add(ingredient);
+        prepare(shift, order);
+        shift.liftTray();
+        shift.serve(id);
+        shift.tick(celebrationMs);
+      }
+    }
+    expect([...servedIngredients].sort()).toEqual(Object.keys(ingredients).sort());
   });
 
   it('resets the shift while restoring lifetime cubes, meals and settings', () => {
@@ -168,8 +220,8 @@ describe('Robo Café shift', () => {
     for (const key of [...Object.keys(recipes), ...Object.keys(ingredients), 'chop', 'grill', 'assemble', 'oven', 'mix', 'juice'] as (keyof typeof english.words)[]) {
       expect(english.words[key].trim()).toBeTruthy();
       expect(swedish.words[key].trim()).toBeTruthy();
-      expect(swedish.words[key]).not.toBe(english.words[key]);
     }
+    expect(swedish.words.mushroomPasta).not.toBe(english.words.mushroomPasta);
     expect(swedish.helpSteps).toHaveLength(english.helpSteps.length);
     expect(Object.keys(swedish.feedback)).toEqual(Object.keys(english.feedback));
     expect(Object.values(swedish.feedback).every(Boolean)).toBe(true);

@@ -1,4 +1,5 @@
 import type { Ingredient, RecipeId, Station } from './recipes';
+import { drawExtraIngredient } from './ingredient-art';
 
 type Art = Ingredient | RecipeId | Station | 'juice' | 'pass' | 'fridge' | 'pantry' | 'cube' | 'waiter';
 type Paint = (color: string, x: number, y: number, width: number, height: number) => void;
@@ -47,6 +48,15 @@ function glass(p: Paint, liquid: string) {
   shape(p, '#79becd', 8, 11, 16, 17);
   p(liquid, 10, 15, 12, 10);
   p(foam, 11, 13, 2, 7);
+}
+
+function bowl(p: Paint, base: string, toppings: readonly string[]) {
+  shape(p, base, 5, 10, 22, 14, 4);
+  for (const [index, color] of toppings.entries()) {
+    shape(p, color, 7 + index * 6, 9 + index % 2 * 4, 6, 6, 1);
+  }
+  p(light, 3, 18, 26, 3);
+  shape(p, metal, 5, 21, 22, 8, 3);
 }
 
 function device(p: Paint, face: string, color: string) {
@@ -117,6 +127,43 @@ function draw(p: Paint, art: Art) {
       p(orange, 8, 13, 3, 2); p(orange, 20, 11, 3, 2); break;
     case 'salad': salad(p, true); break;
     case 'garden': salad(p, false); break;
+    case 'sushi':
+      for (const [x, y, filling] of [[4, 6, '#f69180'], [16, 11, green], [6, 17, '#f5ae91']] as const) {
+        shape(p, '#397065', x, y, 13, 12, 3);
+        shape(p, foam, x + 1, y + 1, 11, 8, 2);
+        shape(p, filling, x + 4, y + 2, 5, 5, 1);
+      }
+      break;
+    case 'shrimpWrap':
+      shape(p, '#eab883', 4, 10, 24, 16, 4);
+      shape(p, foam, 6, 7, 18, 13, 4);
+      p(green, 13, 10, 11, 5); p('#ef837c', 19, 9, 8, 4); p(gold, 22, 14, 5, 3); break;
+    case 'tofuNoodles': bowl(p, gold, [foam, orange, green]); break;
+    case 'mushroomPasta': bowl(p, '#eaae51', [crust, red, '#ba83b4']); break;
+    case 'potatoBoat':
+      shape(p, crust, 3, 9, 26, 18, 5);
+      shape(p, foam, 5, 9, 22, 11, 4);
+      p('#a44966', 7, 12, 15, 3); p(gold, 12, 9, 8, 4); break;
+    case 'pumpkinTray':
+      shape(p, metal, 2, 16, 28, 12, 3);
+      shape(p, orange, 6, 9, 8, 12, 2);
+      shape(p, '#c57260', 15, 11, 9, 10, 2);
+      p(gold, 25, 16, 3, 3); p(green, 6, 22, 5, 2); break;
+    case 'lentilBowl': bowl(p, '#b88760', [orange, leaf, gold]); break;
+    case 'overnightOats': bowl(p, '#e6bc85', [foam, gold, '#b27858']); break;
+    case 'rainbowYogurt': bowl(p, '#fff2ef', [orange, green, '#9062bd']); break;
+    case 'tropicalSkewer':
+      p('#d4a574', 4, 17, 24, 3);
+      shape(p, gold, 6, 12, 6, 12, 2);
+      shape(p, orange, 13, 11, 6, 13, 2);
+      shape(p, green, 20, 12, 6, 12, 2); break;
+    case 'eggToast':
+      slice(p, 8, 7);
+      shape(p, green, 9, 12, 14, 10);
+      shape(p, '#fff9dc', 7, 10, 17, 10, 3);
+      shape(p, gold, 12, 12, 7, 6); break;
+    case 'berryBowl': bowl(p, foam, [red, '#686cd4', '#b48fef']); break;
+    case 'lemonRice': bowl(p, '#ffedca', [green, '#f6d85b', '#a7df75']); break;
     case 'chop':
       shape(p, '#9770bf', 3, 13, 25, 14); p('#ba95d5', 5, 14, 21, 9);
       p(green, 7, 18, 5, 4); p(green, 16, 18, 4, 4);
@@ -145,6 +192,7 @@ function draw(p: Paint, art: Art) {
       p('#a5fff4', 9, 6, 14, 5); p('#72ede9', 7, 10, 18, 13); p('#3cb0c8', 16, 13, 9, 12);
       p('#3cb0c8', 10, 23, 12, 3); p(foam, 10, 12, 3, 5); break;
     case 'waiter': staff(p, false); break;
+    default: drawExtraIngredient(p, art);
   }
 }
 

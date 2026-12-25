@@ -7,13 +7,12 @@ import type { Avatar, Form } from '../worlds';
 import { cafeArt, customerArt, guestChefArt } from './art';
 import { cafeCopy } from './copy';
 import { applyCafeProgress, loadCafeProgress, updateCafeProgress, type CafeProgressChange } from './progress';
-import { ingredients, recipes, type Ingredient, type Station } from './recipes';
+import { recipes, type Ingredient, type Station, type StorageArea } from './recipes';
 import { CafeShift, celebrationMs, shiftSize, type CafeResult, type Order } from './shift';
 import { createCafeSound, type CafeSound } from './sound';
 import './cafe.css';
 
 const stations = ['chop', 'grill', 'assemble', 'oven', 'mix'] as const;
-const ingredientIds = Object.keys(ingredients) as Ingredient[];
 const decorations = [2, 6];
 type Hint = { text: string; control?: string };
 
@@ -154,7 +153,7 @@ export function createCafeView(root: HTMLElement, back: () => void, effectsVolum
     const order = shift.selectedOrder;
     if (!order || order.servedFor !== undefined) return { text: text.choose };
     if (shift.ready(order)) return { text: text.carry, control: 'pass' };
-    const missing = ingredientIds.find(item => (order.needs[item] ?? 0) > (order.picked[item] ?? 0));
+    const missing = (Object.keys(order.needs) as Ingredient[]).find(item => (order.needs[item] ?? 0) > (order.picked[item] ?? 0));
     const workable = order.steps.find(step => shift.canStart(order, step) && shift.stationJobs(step.station).length < shift.level.stationSlots);
     const full = tutorial || shift.level.guidance === 'full';
     if (full && missing) return { text: `${text.pick} ${text.words[missing].toLocaleLowerCase(language)}.`, control: `pick-${missing}` };
@@ -293,12 +292,12 @@ export function createCafeView(root: HTMLElement, back: () => void, effectsVolum
     return card;
   }
 
-  function shelf(storage: 'fridge' | 'pantry', hint: Hint) {
+  function shelf(storage: StorageArea, hint: Hint) {
     const section = element('section', 'cafe-shelf');
     const label = element('h3', '', text.words[storage]);
     label.prepend(cafeArt(storage));
     const buttons = element('div', 'cafe-ingredients');
-    for (const item of ingredientIds.filter(id => ingredients[id].storage === storage)) {
+    for (const item of shift.stock(storage)) {
       const button = control(`pick-${item}`, '', act(() => shift.pick(item), `pick-${item}`));
       button.append(cafeArt(item), element('span', '', text.words[item]));
       button.dataset.guide = String(hint.control === button.dataset.control);
