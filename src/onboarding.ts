@@ -120,11 +120,13 @@ export function onboarding(state: CampaignCheckpoint,
       title.textContent = games.title;
       const avatar = choice?.avatar ?? 'repair';
       for (const selectedGame of gameChoices) {
-        card(games[selectedGame], () => {
+        const button = card(games[selectedGame], () => {
           game = selectedGame;
           if (choice) start(game, language, choice);
           else show('difficulty');
-        }).prepend(gameCardArt(selectedGame, avatar, avatar === 'repair' ? state.form : 'standard'));
+        });
+        button.dataset.game = selectedGame;
+        button.prepend(gameCardArt(selectedGame, avatar, avatar === 'repair' ? state.form : 'standard'));
       }
     }
     title.focus();

@@ -24,7 +24,10 @@ async function openCafe(page: Page, language: number, level: number, touch = fal
     else await target.click();
   };
   await press(language ? 'Svenska' : 'English');
-  await press(titles[language]);
+  const gameCard = page.locator('#choices button[data-game="cafe"]');
+  expect(await gameCard.innerText()).toBe(titles[language].toLocaleUpperCase(language ? 'sv-SE' : 'en-GB'));
+  if (touch) await gameCard.tap();
+  else await gameCard.click();
   await press(levels[language][level]);
   await press(guestChef ? language ? 'Kock Pixel' : 'Chef Pixel' : 'Robot');
   await expect(page.getByRole('heading', { name: titles[language], exact: true })).toBeVisible();
@@ -109,6 +112,9 @@ for (const language of [0, 1]) {
     test(`${language ? 'Swedish' : 'English'} level ${level + 1} serves a real order at ${viewport.width}×${viewport.height}`, async ({ page }, info) => {
       await page.setViewportSize(viewport);
       await openCafe(page, language, level);
+      const visibleText = await game(page).innerText();
+      expect(visibleText).toBe(visibleText.toLocaleUpperCase(language ? 'sv-SE' : 'en-GB'));
+      expect(await button(page, 'oven').innerText()).toBe(language ? 'GRÄDDA' : 'BAKE');
       const layout = await game(page).evaluate(root => {
         const bounds = (selector: string) => root.querySelector(selector)!.getBoundingClientRect().toJSON();
         const splitWords = [...root.querySelectorAll('.cafe-ticket-items li > span')].filter(label => {
@@ -155,7 +161,7 @@ test('complete an Easy shift, recover from wrong picks and unlock the recipes an
   await page.setViewportSize({ width: 1366, height: 768 });
   await openCafe(page, 0, 0);
   await expect(game(page).locator('.cafe-coach')).toHaveText('First order · Pick bun.');
-  await press(page, 'pick-water');
+  await press(page, 'pick-tomato');
   await expect(game(page).locator('.cafe-message')).toHaveText('Try a picture from this ticket.');
   await expect(ticket(page, 0).locator('[data-item="bun"] b')).toHaveText('0/1');
   await press(page, 'pick-bun');
@@ -166,10 +172,24 @@ test('complete an Easy shift, recover from wrong picks and unlock the recipes an
   for (let id = 0; id < 8; id++) {
     await expect(ticket(page, id)).toBeVisible();
     if (id < 4) await expect(ticket(page, id).locator('.cafe-dish-name')).toHaveText(recipes[0][id]);
-    if (id === 4) await expect(ticket(page, id).locator('.cafe-dish-name')).toHaveText('Garden Salad');
+    if (id === 3) {
+      await expect(button(page, 'pick-apple')).toBeVisible();
+      await expect(button(page, 'pick-rice')).toHaveCount(0);
+    }
+    if (id === 4) {
+      await expect(ticket(page, id).locator('.cafe-dish-name')).toHaveText('Sushi');
+      await expect(button(page, 'pick-apple')).toHaveCount(0);
+      expect(await button(page, 'pick-rice').innerText()).toBe('RICE');
+      expect(await button(page, 'pick-salmon').innerText()).toBe('SALMON');
+      expect(await button(page, 'pick-salmon').locator('img').getAttribute('src'))
+        .not.toBe(await button(page, 'pick-rice').locator('img').getAttribute('src'));
+      await screenshot(page, info, 'sushi-stock');
+    }
+    if (id === 5) await expect(ticket(page, id).locator('.cafe-dish-name')).toHaveText('Shrimp Wrap');
     await collect(page, id);
     await cook(page, id);
     await serve(page, id);
+    if (id === 3) await expect(game(page).locator('.cafe-collection')).toContainText('New unlock · Garden Salad');
     if (id === 0 && effects) {
       await expect.poll(effects).toEqual(expect.arrayContaining(['sine 290', 'sine 490', 'triangle 180', 'sizzle', 'sine 420', 'sine 580']));
     }
@@ -280,8 +300,12 @@ test.describe('narrow touch screen', () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await openCafe(page, 0, 1, true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await expect(button(page, 'pick-bun')).toBeVisible();
+    await expect(button(page, 'pick-sauce')).toHaveCount(0);
     await press(page, 'seat-1', true);
     await expect(button(page, 'seat-1')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(page, 'pick-bun')).toHaveCount(0);
+    await expect(button(page, 'pick-sauce')).toBeVisible();
     await expect(ticket(page, 1)).toBeInViewport({ ratio: 0.95 });
     await collect(page, 1, true);
     await cook(page, 1, true);
