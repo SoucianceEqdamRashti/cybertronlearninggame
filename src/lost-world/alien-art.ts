@@ -1,4 +1,4 @@
-import { pose, type Enemy } from './encounters';
+import { charging, ramArmored, rushing, type Attack, type Enemy, type EnemyPose } from './encounters';
 import type { Area, Theme } from './expansion';
 
 type Brush = CanvasRenderingContext2D;
@@ -8,14 +8,15 @@ const pixel = (c: Brush, color: string, x: number, y: number, w: number, h: numb
   c.fillRect(Math.round(x), Math.round(y), w, h);
 };
 
-export function paintCreature(c: Brush, enemy: Enemy, elapsed: number, reduced: boolean,
-                              inactive: boolean, charging: boolean, facing?: number, damaged?: boolean) {
-  const box = pose(enemy, elapsed);
+export function paintCreature(c: Brush, enemy: Enemy, box: EnemyPose, elapsed: number, reduced: boolean,
+                              inactive: boolean, attack?: Attack, damaged?: boolean) {
+  const windingUp = charging(attack);
+  const chargingRam = enemy.species === 'ram' && rushing(attack, elapsed);
   const t = reduced ? 0 : elapsed;
   const bob = Math.round(Math.sin(t * 11 + enemy.x) * 2);
   c.save();
   c.translate(Math.round(box.x + box.w / 2), Math.round(box.y + box.h));
-  c.scale(facing ?? box.facing, 1);
+  c.scale(box.facing, 1);
   const p = (color: string, x: number, y: number, w: number, h: number) => pixel(c, color, x, y, w, h);
   if (box.stance === 'hidden' || box.stance === 'warning' && (enemy.species === 'vine' || enemy.species === 'burrow')) {
     p(ink, -16, -4, 33, 5);
@@ -87,6 +88,54 @@ export function paintCreature(c: Brush, enemy: Enemy, elapsed: number, reduced: 
       p('#ea8eb6', 13, -11, 10, 4);
       p('#f9efcc', -7, -5, 17, 3);
       break;
+    case 'kite': {
+      const wing = windingUp ? -4 : bob;
+      p(ink, -20, -17 + wing, 36, 12);
+      p('#8468dc', -19, -15 + wing, 33, 5);
+      p('#ffd58d', -19, -12 + wing, 12, 4);
+      p('#da82e9', -19, -19 + wing, 6, 8);
+      p('#da82e9', -9, -23 + wing, 7, 12);
+      p(ink, -10, -20, 26, 17);
+      p('#986fda', -8, -18, 19, 14);
+      p('#f1a4f6', -6, -17, 15, 4);
+      p('#f8eb92', 5, -12, 5, 5);
+      p(ink, 8, -11, 2, 3);
+      p('#7cf2ee', 11, -9, 8, 3);
+      p('#9e7ede', -13, -7, 6, 9);
+      break;
+    }
+    case 'ram': {
+      const shoulders = windingUp ? 3 : bob;
+      p(ink, -17, -19 + shoulders, 31, 17 - shoulders);
+      p('#a15076', -15, -16 + shoulders, 29, 12 - shoulders);
+      p('#ef7b83', -12, -20 + shoulders, 22, 7);
+      p('#ffd2a0', -11, -21 + shoulders, 13, 3);
+      p(ink, -10, -7, 24, 8);
+      p('#8997da', -8, -5, 6, 5);
+      p('#8997da', 7, -5, 6, 5);
+      p(ink, 7, -23 + shoulders, 12, 15);
+      if (ramArmored(attack, elapsed)) p('#ffd08c', 13, -25 + shoulders, 5, 14);
+      else p('#a15076', 11, -16 + shoulders, 5, 9);
+      p('#fff4bb', 8, -18 + shoulders, 6, 3);
+      if (chargingRam || windingUp) p('#ffe4a0', 17, -15 + shoulders, 5, 4);
+      if (chargingRam && !reduced) {
+        p('#feab82', -29, -7 + bob, 10, 3);
+        p('#b7658c', -34, -12, 9, 3);
+      }
+      break;
+    }
+    case 'relay':
+      p(ink, -14, -17, 27, 16);
+      p('#6c60af', -11, -14, 21, 12);
+      p('#95a4e5', -3, -11, 5, 5);
+      p(ink, -7, -29 - bob, 18, 15);
+      p('#4fb6c3', -5, -27 - bob, 14, 10);
+      p('#aaedf8', -3, -25 - bob, 9, 5);
+      p('#faf0cb', 3, -24 - bob, 3, 3);
+      p('#779bd8', -13, -25 - bob, 5, 11);
+      p('#b4c3ff', -14, -27 - bob, 5, 3);
+      p('#dcaaf7', 8, -30 - bob, 4, 5);
+      break;
     case 'burrow':
       p(ink, -15, -21, 32, 21);
       p('#88569f', -12, -20 + bob, 23, 18 - bob);
@@ -102,7 +151,7 @@ export function paintCreature(c: Brush, enemy: Enemy, elapsed: number, reduced: 
       p('#d1a2e3', -9, -18, 18, 10);
       p(ink, -11, -23, 23, 9);
       p('#fc8c97', -9, -22, 17, 6);
-      p(charging ? '#ffec68' : '#fbc4e9', 7, -21, 10, 5);
+      p(windingUp ? '#ffec68' : '#fbc4e9', 7, -21, 10, 5);
       p('#ddffc4', -5, -20, 4, 2);
       break;
     case 'guard':
@@ -122,7 +171,7 @@ export function paintCreature(c: Brush, enemy: Enemy, elapsed: number, reduced: 
       p(ink, -10, -34, 20, 14);
       p(shell, -8, -32, 16, 8);
       p(ink, -5, -28, 15, 5);
-      p(charging ? '#ffe987' : '#ffb1b8', -2, -27, 10, 2);
+      p(windingUp ? '#ffe987' : '#ffb1b8', -2, -27, 10, 2);
       p(shade, -15, -25, 5, 10);
       p(ink, 9, -23, 12, 8);
       p(shade, 10, -22, 11, 5);
@@ -136,7 +185,7 @@ export function paintCreature(c: Brush, enemy: Enemy, elapsed: number, reduced: 
       break;
     }
   }
-  if (charging) {
+  if (windingUp) {
     p('#fff5b7', 14, -26 - bob, 5, 3);
     p('#ffb666', 16, -33 - bob, 2, 5);
     p('#ffbf8e', 21, -28 - bob, 4, 2);

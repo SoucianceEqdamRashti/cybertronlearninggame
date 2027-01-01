@@ -12,7 +12,7 @@ const tick = (game: Session, count: number, ...actions: Action[]) => {
 };
 
 const armed = ['guard', 'turret', 'mech'] as const;
-const armedSet: ReadonlySet<Species> = new Set(armed);
+const armedSet: ReadonlySet<Species> = new Set([...armed, 'kite', 'ram']);
 
 describe('alien encounter behaviors', () => {
   it.each(species)('%s follows its authored envelope and warns before an attack', kind => {
@@ -122,7 +122,7 @@ describe('projectiles, armor and checkpoint recovery', () => {
     expect(game.stuns).toBe(1);
   });
 
-  it.each(species.filter(kind => kind !== 'shield' && kind !== 'mech'))(
+  it.each(species.filter(kind => !['shield', 'mech', 'ram'].includes(kind)))(
     'a pulse deactivates an exposed %s before it recovers',
     kind => {
       const enemy = encounter('exposed', kind, 399, 400);

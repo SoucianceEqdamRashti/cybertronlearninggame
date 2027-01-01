@@ -1,6 +1,6 @@
 import { levels, requiredRescues } from './levels';
 import { paintCreature, paintDistrict } from './alien-art';
-import { isEnemy } from './encounters';
+import { charging, isEnemy, pose as enemyPose, profiles, supportLinks } from './encounters';
 import { blocks, body, countRescues, entityBox, travelingSurface, type Session } from './physics';
 import type { Avatar } from '../worlds';
 
@@ -228,7 +228,45 @@ export function paintWorld(c: Brush, game: Session, avatar: Avatar, camera: { x:
     }
   }
   const ready = countRescues(game) === requiredRescues(game.level).length;
+  const combatants = game.creatures.filter(item => item.x + (item.range ?? 0) + 145 >= x &&
+    item.x - (item.range ?? 0) - 145 <= x + width && (game.disabled.get(item.id) ?? 0) <= game.elapsed)
+    .map(enemy => ({ enemy, at: enemyPose(enemy, game.elapsed, game.attacks.get(enemy.id)) }));
+  for (const { from, to } of supportLinks(combatants, game.elapsed)) {
+    for (let i = 1; i < 10; i++) {
+      const ratio = i / 10;
+      rect(c, i % 2 ? '#f3a5fb' : '#a9acff',
+        from.at.x + from.at.w / 2 + (to.at.x + to.at.w / 2 - from.at.x - from.at.w / 2) * ratio,
+        from.at.y + 8 + (to.at.y - from.at.y) * ratio, 4, 3);
+    }
+    rect(c, '#e3b4ff', to.at.x - 4, to.at.y - 4, 3, to.at.h + 7);
+    rect(c, '#e3b4ff', to.at.x + to.at.w + 1, to.at.y - 4, 3, to.at.h + 7);
+  }
   for (const item of game.level.entities) {
+    if (isEnemy(item)) {
+      const attack = game.attacks.get(item.id);
+      const windup = charging(attack);
+      const box = enemyPose(item, game.elapsed, attack);
+      const bottom = box.y + box.h;
+      if (attack && windup && item.species === 'kite') {
+        const slope = (attack.aim ?? 0) / profiles.kite.attack.speed;
+        const mouth = attack.facing > 0 ? box.x + box.w : box.x;
+        for (let dot = 14; dot <= 238; dot += 14) {
+          const dashX = mouth + attack.facing * dot;
+          if (dashX >= x && dashX <= x + width) {
+            rect(c, dot % 28 ? '#ffe7b0' : '#f3a3b8', dashX, box.y + box.h * 0.53 + dot * slope, 4, 2);
+          }
+        }
+      } else if (attack?.rush && windup) {
+        for (let mark = 0.2; mark <= 1; mark += 0.2) {
+          rect(c, '#ffc58f', attack.rush.from + (attack.rush.to - attack.rush.from) * mark, bottom - 2, 5, 2);
+        }
+      }
+      if (box.x + box.w + 25 >= x && box.x - 25 <= x + width && bottom >= y - 25 && box.y <= y + height) {
+        paintCreature(c, item, box, game.elapsed, reduced, (game.disabled.get(item.id) ?? 0) > game.elapsed,
+          attack, game.wounds.has(item.id));
+      }
+      continue;
+    }
     if (item.x + item.w + (item.range ?? 0) + 32 < x || item.x - (item.range ?? 0) - 32 > x + width) continue;
     const b = entityBox(item, game.elapsed);
     if (b.x + b.w + 25 < x || b.x - 25 > x + width || b.y + b.h < y - 25 || b.y > y + height) continue;
@@ -236,13 +274,6 @@ export function paintWorld(c: Brush, game: Session, avatar: Avatar, camera: { x:
     const bottom = b.y + b.h;
     const collected = game.carried.has(item.id);
     const rescued = game.rescued.get(item.id);
-    if (isEnemy(item)) {
-      const attack = game.attacks.get(item.id);
-      const charging = attack && Number.isFinite(attack.fireAt) && attack.fireAt > game.elapsed;
-      paintCreature(c, item, game.elapsed, reduced, (game.disabled.get(item.id) ?? 0) > game.elapsed,
-        !!charging, charging ? attack.facing : undefined, game.wounds.has(item.id));
-      continue;
-    }
     if (item.kind === 'repair' && (game.disabled.get(item.id) ?? 0) <= game.elapsed) {
       rect(c, ink, center - 11, bottom - 24, 22, 21);
       rect(c, '#458a87', center - 9, bottom - 22, 18, 17);

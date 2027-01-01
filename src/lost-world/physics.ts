@@ -1,5 +1,6 @@
 import { requiredRescues, type Box, type Entity, type Level, type Point, type Power, type Surface } from './levels';
-import { attackStep, canStomp, isEnemy, pose, stopsPulse, type Attack, type HostilePulse } from './encounters';
+import { attackStep, canStomp, charging, isEnemy, pose, ramArmored, stopsPulse, supportLinks, takesTurn,
+  type Attack, type HostilePulse } from './encounters';
 
 export const stepSeconds = 1 / 60;
 export const powerSeconds = { flight: 9, blaster: 32, boost: 26, shield: 24 };
@@ -26,7 +27,7 @@ export function startLevel(level: Level) {
     secrets: new Set<string>(), pulses: [] as Pulse[], cues: [] as Cue[],
     creatures: level.entities.filter(isEnemy), attacks: new Map<string, Attack>(),
     wounds: new Set<string>(), hostile: [] as HostilePulse[],
-    stuns: 0, warnings: 0, shotsFired: 0,
+    stuns: 0, warnings: 0, shotsFired: 0, squadPeak: 0, squadShots: 0, rushes: 0, relayBlocks: 0,
     message: '' as '' | 'rescue' | 'switch' | 'guardian' | 'checkpoint' | 'secret' | 'recover',
     feedback: 0, visited: new Set<Action>(), recoveries: 0, downtime: 0, transformedAt: -1, distance: 0,
   };
@@ -130,10 +131,18 @@ function fight(game: Session, walls: Box[], previousFeet: number) {
     if (!nearby.some(enemy => enemy.id === id)) game.attacks.delete(id);
   }
   const visible = nearby.filter(enemy => (game.disabled.get(enemy.id) ?? 0) <= game.elapsed)
-    .map(enemy => ({ enemy, at: pose(enemy, game.elapsed) }));
+    .map(enemy => ({ enemy, at: pose(enemy, game.elapsed, game.attacks.get(enemy.id)) }));
+  const squads = new Map<string, number>();
+  const cover = supportLinks(visible, game.elapsed);
   for (const { enemy, at } of visible) {
     if (at.stance === 'hidden') continue;
-    const outcome = attackStep(enemy, at, game.elapsed, player, game.attacks.get(enemy.id));
+    if (enemy.squad && Math.abs(player.x - at.x) <= 305) {
+      const count = (squads.get(enemy.squad) ?? 0) + 1;
+      squads.set(enemy.squad, count);
+      game.squadPeak = Math.max(game.squadPeak, count);
+    }
+    const outcome = attackStep(enemy, at, game.elapsed, player, game.attacks.get(enemy.id),
+      takesTurn(enemy, visible, game.attacks, game.elapsed));
     if (outcome.attack) game.attacks.set(enemy.id, outcome.attack);
     if (outcome.warning) {
       game.warnings++;
@@ -142,6 +151,11 @@ function fight(game: Session, walls: Box[], previousFeet: number) {
     if (outcome.shots.length) {
       game.hostile.push(...outcome.shots);
       game.shotsFired += outcome.shots.length;
+      if (enemy.squad) game.squadShots += outcome.shots.length;
+      game.cues.push('hostile');
+    }
+    if (enemy.species === 'ram' && outcome.attack?.firedAt === game.elapsed) {
+      game.rushes++;
       game.cues.push('hostile');
     }
     if (at.stance !== 'active' || !overlap(bodyNow, at)) continue;
@@ -155,6 +169,7 @@ function fight(game: Session, walls: Box[], previousFeet: number) {
 
   for (const pulse of game.hostile) {
     pulse.x += pulse.vx * stepSeconds;
+    pulse.y += (pulse.vy ?? 0) * stepSeconds;
     pulse.ttl -= stepSeconds;
     const shot = pulseBox(pulse);
     if (walls.some(wall => overlap(shot, wall))) pulse.ttl = 0;
@@ -173,8 +188,11 @@ function fight(game: Session, walls: Box[], previousFeet: number) {
     const { enemy, at } = foe;
     pulse.ttl = 0;
     const attack = game.attacks.get(enemy.id);
-    const charging = attack !== undefined && attack.fireAt > game.elapsed && Number.isFinite(attack.fireAt);
-    if (stopsPulse(enemy, at, Math.sign(pulse.vx), charging)) {
+    const linked = cover.some(link => link.to.enemy.id === enemy.id &&
+      (game.disabled.get(link.from.enemy.id) ?? 0) <= game.elapsed);
+    const guarded = enemy.species === 'ram' ? ramArmored(attack, game.elapsed) : charging(attack);
+    if (linked || stopsPulse(enemy, at, Math.sign(pulse.vx), guarded)) {
+      if (linked) game.relayBlocks++;
       game.cues.push('deflect');
     } else if (enemy.species === 'mech' && !game.wounds.has(enemy.id)) {
       game.wounds.add(enemy.id);

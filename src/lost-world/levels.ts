@@ -7,7 +7,8 @@ export type Power = 'blaster' | 'shield' | 'boost' | 'flight';
 export type Surface = Box & { kind?: 'ledge' | 'ice' | 'belt' | 'spring'; travel?: Point; period?: number };
 export type EntityKind = 'rescue' | 'bonus' | 'gem' | 'capsule' | 'enemy' | 'drone' | 'guardian' | 'creature' | 'repair' |
   'hazard' | 'ladder' | 'checkpoint' | 'key' | 'switch' | 'lock' | 'barrier' | 'secret' | 'return' | 'exit';
-export type Entity = Box & { id: string; kind: EntityKind; power?: Power; link?: string; target?: Point; range?: number; species?: Species };
+export type Entity = Box & { id: string; kind: EntityKind; power?: Power; link?: string; target?: Point; range?: number;
+  species?: Species; squad?: string };
 export type Level = {
   id: string; name: [string, string]; briefing: [string, string]; width: number; seconds: number;
   palette: readonly string[]; spawn: Point; surfaces: Surface[]; entities: Entity[]; areas?: Area[];
