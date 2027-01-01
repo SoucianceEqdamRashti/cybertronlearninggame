@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:lost-world": "playwright test --config browser-tests/lost-world/playwright.config.ts"
   },
   "dependencies": {
     "phaser": "4.3.0"

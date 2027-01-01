@@ -49,6 +49,7 @@ export function onboarding(state: CampaignCheckpoint,
   const changeChoice = document.querySelector<HTMLButtonElement>('#change-choice')!;
   let language: Language = 'en-GB';
   let game: GameChoice = 'maze';
+  let difficultyGame: Exclude<GameChoice, 'lost-world'> = 'maze';
   let speed: Speed = 'slow';
   let choice: Choice | undefined;
 
@@ -70,12 +71,17 @@ export function onboarding(state: CampaignCheckpoint,
     back.hidden = step === 'language';
     listen.hidden = back.hidden || step === 'game' || !speechEnabled();
     back.textContent = '← ' + copy.back;
-    back.onclick = step === 'language' ? null : () => show(previousStep[step]);
+    back.onclick = step === 'language' ? null : () => show(
+      step === 'character' && game === 'lost-world' ? 'game' : previousStep[step],
+    );
     listen.setAttribute('aria-label', copy.listen);
     listen.onclick = () => narrate(instruction(language, step === 'character' ? step : 'difficulty'));
     changeChoice.hidden = step !== 'game' || !choice;
     changeChoice.textContent = copy.changeChoice;
-    changeChoice.onclick = () => show('difficulty');
+    changeChoice.onclick = () => {
+      game = difficultyGame;
+      show('difficulty');
+    };
     if (step === 'language') {
       title.textContent = 'Språk / Language';
       for (const id of ['sv-SE', 'en-GB'] as const) {
@@ -105,8 +111,9 @@ export function onboarding(state: CampaignCheckpoint,
         if (!avatarAvailable(hero, state.cleared)) continue;
         const label = hero === 'repair' ? 'Robot' : locales[language].campaign.heroes[hero];
         card(label, () => {
-          choice = { speed, avatar: hero };
-          start(game, language, choice);
+          const selected = { speed, avatar: hero };
+          if (game !== 'lost-world') choice = selected;
+          start(game, language, selected);
         }).prepend(portrait(hero, hero === 'repair' ? state.form : 'standard'));
       }
       if (game === 'cafe') {
@@ -122,7 +129,12 @@ export function onboarding(state: CampaignCheckpoint,
       for (const selectedGame of gameChoices) {
         const button = card(games[selectedGame], () => {
           game = selectedGame;
-          if (choice) start(game, language, choice);
+          if (selectedGame === 'lost-world') {
+            show('character');
+            return;
+          }
+          difficultyGame = selectedGame;
+          if (choice) start(selectedGame, language, choice);
           else show('difficulty');
         });
         button.dataset.game = selectedGame;

@@ -30,6 +30,24 @@ test('updates shared difficulty and hero from the game picker', async ({ page })
   await expect(page.getByText('7 misses left')).toBeVisible();
 });
 
+test('choosing a Lost World hero preserves the previous game and its difficulty menu', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await page.getByRole('button', { name: 'Energon Rescue', exact: true }).click();
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova', exact: true }).click();
+  await page.locator('#energon-back').click();
+  await page.getByRole('button', { name: 'Cybertron: Lost World', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Choose your hero' })).toBeVisible();
+  await page.getByRole('button', { name: 'Echo', exact: true }).click();
+  await expect(page.locator('#lost-world')).toBeVisible();
+  await page.locator('.lw-back').click();
+  await page.getByRole('button', { name: 'Change difficulty or hero' }).click();
+  await page.getByRole('button', { name: 'Easy', exact: true }).click();
+  await page.getByRole('button', { name: 'Nova', exact: true }).click();
+  await expect(page.locator('#energon')).toBeVisible();
+});
+
 for (const [label, columns, rows] of [
   ['Easy', 13, 9], ['Normal', 15, 11],
   ['Difficult', 17, 13], ['Very Difficult', 19, 14],

@@ -57,6 +57,8 @@ npm run dev
 
 Open the localhost URL printed by Vite.
 
+Choose **Cybertron: Lost World** and a hero to open the expedition map. The campaign has 11 stages and saves completed levels, mute and reduced motion in the current browser. Use the arrows to move, crouch and interact, **D** to jump and **S** to fire. On touch screens, use the buttons below the play area.
+
 ## Validate and build
 
 ```sh
@@ -64,9 +66,12 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:browser
+npm run test:lost-world
 ```
 
 To use an installed Microsoft Edge for browser tests, set `PLAYWRIGHT_CHANNEL` to `msedge`. The browser tests serve the production build on localhost. Use `npm run preview` to try that build manually. The build output in `dist/` can be served by a static HTTPS host.
+
+The Lost World suite starts the Vite development server and drives the campaign with browser input. Playwright writes screenshots and timing attachments under `test-results/`.
 
 For WebKit checks, install the pinned browser with `npx playwright install webkit` and set `PLAYWRIGHT_BROWSER=webkit` with `PLAYWRIGHT_CHANNEL` unset. Windows Edge owns the phone and desktop screenshot baselines. Update those snapshots only after inspecting intentional visual changes.
 
