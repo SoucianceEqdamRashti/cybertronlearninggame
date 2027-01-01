@@ -1,11 +1,13 @@
 import { requiredRescues, type Box, type Entity, type Level, type Point, type Power, type Surface } from './levels';
+import { attackStep, canStomp, isEnemy, pose, stopsPulse, type Attack, type HostilePulse } from './encounters';
 
 export const stepSeconds = 1 / 60;
 export const powerSeconds = { flight: 9, blaster: 32, boost: 26, shield: 24 };
 export const actions = ['left', 'right', 'down', 'up', 'jump', 'shoot'] as const;
 export type Action = typeof actions[number];
 export type Input = ReadonlySet<Action>;
-export type Cue = 'jump' | 'gem' | 'pulse' | 'transform' | 'discovery' | 'rescue' | 'failure' | 'victory' | 'hit';
+export type Cue = 'jump' | 'gem' | 'pulse' | 'transform' | 'discovery' | 'rescue' | 'failure' | 'victory' | 'hit' |
+  'warning' | 'hostile' | 'stun' | 'deflect';
 type Form = 'small' | 'charged' | 'duck' | 'ship';
 type Robot = Point & {
   vx: number; vy: number; form: Form; facing: number; floor?: Surface; coyote: number; buffer: number;
@@ -22,8 +24,11 @@ export function startLevel(level: Level) {
     power: null as Power | null, charge: 0, cooldown: 0, checkpoint: level.spawn,
     carried: new Set<string>(), disabled: new Map<string, number>(), rescued: new Map<string, number>(),
     secrets: new Set<string>(), pulses: [] as Pulse[], cues: [] as Cue[],
+    creatures: level.entities.filter(isEnemy), attacks: new Map<string, Attack>(),
+    wounds: new Set<string>(), hostile: [] as HostilePulse[],
+    stuns: 0, warnings: 0, shotsFired: 0,
     message: '' as '' | 'rescue' | 'switch' | 'guardian' | 'checkpoint' | 'secret' | 'recover',
-    feedback: 0, visited: new Set<Action>(), recoveries: 0, downtime: 0, transformedAt: -1,
+    feedback: 0, visited: new Set<Action>(), recoveries: 0, downtime: 0, transformedAt: -1, distance: 0,
   };
 }
 
@@ -47,6 +52,7 @@ export function travelingSurface(surface: Surface, t: number): Surface {
 }
 
 export function entityBox(item: Entity, t: number): Box {
+  if (isEnemy(item)) return pose(item, t);
   if (!item.range) return item;
   const p = t * (item.kind === 'hazard' ? 2 : 1.65);
   return { ...item, x: item.x + Math.sin(p) * item.range, y: item.y + (item.kind === 'drone' ? Math.cos(p * 1.2) * 19 : 0) };
@@ -73,10 +79,112 @@ function recover(game: Session) {
   game.power = null;
   game.charge = 0;
   game.pulses = [];
+  game.hostile = [];
+  game.attacks.clear();
+  game.wounds.clear();
+  for (const item of game.level.entities) {
+    if (item.kind === 'capsule' || item.kind === 'repair' || isEnemy(item)) game.disabled.delete(item.id);
+  }
   game.recoveries++;
   game.downtime = 0.65;
   feedback(game, 'recover');
   game.cues.push('failure');
+}
+
+function damage(game: Session) {
+  const p = game.robot;
+  if (p.hurt > 0) return false;
+  if (game.power === 'shield') {
+    p.hurt = 0.22;
+    game.cues.push('deflect');
+    return false;
+  }
+  p.hurt = 1.25;
+  game.cues.push('hit');
+  if (game.energy >= 4) game.energy = 2;
+  else p.hearts--;
+  if (p.hearts <= 0) {
+    recover(game);
+    return true;
+  }
+  p.vy = -175;
+  p.vx = p.facing * -145;
+  return false;
+}
+
+function stun(game: Session, id: string) {
+  game.disabled.set(id, game.elapsed + 6.5);
+  game.stuns++;
+  game.attacks.delete(id);
+  game.wounds.delete(id);
+  game.cues.push('stun');
+}
+
+const pulseBox = (pulse: Point): Box => ({ x: pulse.x - 6, y: pulse.y - 3, w: 12, h: 6 });
+
+function fight(game: Session, walls: Box[], previousFeet: number) {
+  const player = game.robot;
+  const bodyNow = body(player);
+  const nearby = game.creatures.filter(enemy => Math.abs(enemy.x - player.x) < 400 + (enemy.range ?? 0));
+  for (const id of game.attacks.keys()) {
+    if (!nearby.some(enemy => enemy.id === id)) game.attacks.delete(id);
+  }
+  const visible = nearby.filter(enemy => (game.disabled.get(enemy.id) ?? 0) <= game.elapsed)
+    .map(enemy => ({ enemy, at: pose(enemy, game.elapsed) }));
+  for (const { enemy, at } of visible) {
+    if (at.stance === 'hidden') continue;
+    const outcome = attackStep(enemy, at, game.elapsed, player, game.attacks.get(enemy.id));
+    if (outcome.attack) game.attacks.set(enemy.id, outcome.attack);
+    if (outcome.warning) {
+      game.warnings++;
+      game.cues.push('warning');
+    }
+    if (outcome.shots.length) {
+      game.hostile.push(...outcome.shots);
+      game.shotsFired += outcome.shots.length;
+      game.cues.push('hostile');
+    }
+    if (at.stance !== 'active' || !overlap(bodyNow, at)) continue;
+    if (game.power !== 'flight' && canStomp(enemy) && player.vy > 65 && previousFeet <= at.y + 5) {
+      player.y = at.y;
+      player.vy = -218;
+      player.floor = undefined;
+      stun(game, enemy.id);
+    } else if (damage(game)) return true;
+  }
+
+  for (const pulse of game.hostile) {
+    pulse.x += pulse.vx * stepSeconds;
+    pulse.ttl -= stepSeconds;
+    const shot = pulseBox(pulse);
+    if (walls.some(wall => overlap(shot, wall))) pulse.ttl = 0;
+    else if (overlap(shot, bodyNow)) {
+      pulse.ttl = 0;
+      if (damage(game)) return true;
+    }
+  }
+  game.hostile = game.hostile.filter(pulse => pulse.ttl > 0);
+
+  for (const pulse of game.pulses) {
+    if (pulse.ttl <= 0) continue;
+    const foe = visible.find(({ enemy, at }) => at.stance === 'active' &&
+      (game.disabled.get(enemy.id) ?? 0) <= game.elapsed && overlap(pulseBox(pulse), at));
+    if (!foe) continue;
+    const { enemy, at } = foe;
+    pulse.ttl = 0;
+    const attack = game.attacks.get(enemy.id);
+    const charging = attack !== undefined && attack.fireAt > game.elapsed && Number.isFinite(attack.fireAt);
+    if (stopsPulse(enemy, at, Math.sign(pulse.vx), charging)) {
+      game.cues.push('deflect');
+    } else if (enemy.species === 'mech' && !game.wounds.has(enemy.id)) {
+      game.wounds.add(enemy.id);
+      game.cues.push('hit');
+    } else {
+      stun(game, enemy.id);
+    }
+  }
+  game.pulses = game.pulses.filter(pulse => pulse.ttl > 0);
+  return false;
 }
 
 export function step(game: Session, input: Input) {
@@ -100,6 +208,8 @@ export function step(game: Session, input: Input) {
   }
   for (const action of input) game.visited.add(action);
   const p = game.robot;
+  const startX = p.x;
+  const startY = p.y;
   game.feedback -= dt;
   game.cooldown -= dt;
   p.hurt -= dt;
@@ -198,6 +308,7 @@ export function step(game: Session, input: Input) {
     p.y = 46;
     p.vy = Math.max(0, p.vy);
   }
+  game.distance += Math.hypot(p.x - startX, p.y - startY);
   if (p.y > 493) {
     recover(game);
     return;
@@ -211,7 +322,7 @@ export function step(game: Session, input: Input) {
   for (const pulse of game.pulses) {
     pulse.x += pulse.vx * dt;
     pulse.ttl -= dt;
-    const shot = { x: pulse.x - 6, y: pulse.y - 3, w: 12, h: 6 };
+    const shot = pulseBox(pulse);
     const hit = game.level.entities.find(item =>
       (item.kind === 'barrier' && blocks(game, item) || item.kind === 'enemy' || item.kind === 'drone') &&
       overlap(shot, entityBox(item, game.elapsed)));
@@ -219,11 +330,14 @@ export function step(game: Session, input: Input) {
     else if (hit) game.disabled.set(hit.id, game.elapsed + 4.5);
     if (hit || walls.some(wall => overlap(shot, wall))) pulse.ttl = 0;
   }
-  game.pulses = game.pulses.filter(pulse => pulse.ttl > 0);
+  if (fight(game, walls, startY)) return;
   for (const item of game.level.entities) {
+    if (isEnemy(item) || Math.abs(p.x - item.x) > item.w + 130 + (item.range ?? 0)) continue;
     const near = Math.abs(p.x - item.x - item.w / 2) < 33 && Math.abs(p.y - item.y - item.h) < 37;
     if (near && (item.kind === 'exit' || item.kind === 'guardian')) {
-      const ready = countRescues(game) === requiredRescues(game.level).length;
+      const ready = item.kind === 'guardian' && p.x >= item.x + item.w || requiredRescues(game.level).every(robot =>
+        item.kind === 'guardian' && robot.x > item.x ||
+        game.rescued.has(robot.id));
       const powered = !item.link || game.carried.has(item.link);
       if (pressed('up')) {
         if (!ready) feedback(game, item.kind === 'guardian' ? 'guardian' : 'rescue');
@@ -249,6 +363,7 @@ export function step(game: Session, input: Input) {
           game.cues.push('discovery');
         }
         Object.assign(p, item.target, { vx: 0, vy: 0, floor: undefined, climbing: false });
+        if (game.level.areas) p.hurt = Math.max(p.hurt, 0.8);
         return;
       }
     }
@@ -274,21 +389,19 @@ export function step(game: Session, input: Input) {
     } else if (item.kind === 'checkpoint' && !game.carried.has(item.id)) {
       game.carried.add(item.id);
       game.checkpoint = { x: item.x + item.w / 2, y: item.y + item.h };
+      if (game.level.areas && item.id.startsWith('area-')) {
+        p.hearts = 2;
+        p.hurt = Math.max(p.hurt, 0.8);
+      }
       feedback(game, 'checkpoint');
+      game.cues.push('discovery');
+    } else if (item.kind === 'repair' && p.hearts < 2 && (game.disabled.get(item.id) ?? 0) <= game.elapsed) {
+      p.hearts = 2;
+      game.disabled.set(item.id, game.elapsed + 5);
       game.cues.push('discovery');
     } else if ((item.kind === 'hazard' || item.kind === 'enemy' || item.kind === 'drone') &&
                p.hurt <= 0 && (game.disabled.get(item.id) ?? 0) <= game.elapsed) {
-      p.hurt = 1.25;
-      if (game.power === 'shield') continue;
-      game.cues.push('hit');
-      if (game.energy >= 4) game.energy = 2;
-      else p.hearts--;
-      if (p.hearts <= 0) {
-        recover(game);
-        return;
-      }
-      p.vy = -175;
-      p.vx = p.facing * -145;
+      if (damage(game)) return;
     }
   }
 }

@@ -1,13 +1,16 @@
+import { expand, type Area } from './expansion';
+import type { Species } from './encounters';
+
 export type Point = { x: number; y: number };
 export type Box = Point & { w: number; h: number };
 export type Power = 'blaster' | 'shield' | 'boost' | 'flight';
 export type Surface = Box & { kind?: 'ledge' | 'ice' | 'belt' | 'spring'; travel?: Point; period?: number };
-export type EntityKind = 'rescue' | 'bonus' | 'gem' | 'capsule' | 'enemy' | 'drone' | 'guardian' |
+export type EntityKind = 'rescue' | 'bonus' | 'gem' | 'capsule' | 'enemy' | 'drone' | 'guardian' | 'creature' | 'repair' |
   'hazard' | 'ladder' | 'checkpoint' | 'key' | 'switch' | 'lock' | 'barrier' | 'secret' | 'return' | 'exit';
-export type Entity = Box & { id: string; kind: EntityKind; power?: Power; link?: string; target?: Point; range?: number };
+export type Entity = Box & { id: string; kind: EntityKind; power?: Power; link?: string; target?: Point; range?: number; species?: Species };
 export type Level = {
   id: string; name: [string, string]; briefing: [string, string]; width: number; seconds: number;
-  palette: readonly string[]; spawn: Point; surfaces: Surface[]; entities: Entity[];
+  palette: readonly string[]; spawn: Point; surfaces: Surface[]; entities: Entity[]; areas?: Area[];
 };
 
 const ground = (x: number, w: number, y = 400, kind?: Surface['kind']): Surface => ({ x, y, w, h: 96, kind });
@@ -43,7 +46,7 @@ const sky = room('cloud-door', 683, 286, 570);
 const neon = room('prism-door', 166, 301, 145);
 const archive = room('archive-door', 1018, 320, 890);
 
-export const levels: Level[] = [
+const openings: Level[] = [
   {
     id: 'crash', name: ['Crash Landing', 'Kraschlandningen'],
     briefing: ['Follow the crystals. Find the stranded robot and open the gate!', 'Följ kristallerna. Hitta roboten och öppna porten!'],
@@ -138,7 +141,7 @@ export const levels: Level[] = [
     briefing: ['Fly to the weather tower, then use pulses to quiet the drones. Time the moving bridge.', 'Flyg till vädertornet och tysta drönarna med pulser. Vänta in den rörliga bron.'],
     width: 1860, seconds: 65, spawn: point(53, 400),
     palette: ['#20284e', '#455579', '#6570a1', '#332e60', '#665785', '#d2bfff', '#a3fdd4'],
-    surfaces: [ground(0, 252), ground(503, 302, 308), ground(888, 164, 366), ledge(1021, 356, 92, point(185, 0), 4),
+    surfaces: [ground(0, 252), ledge(337, 367, 88), ground(503, 302, 308), ground(888, 164, 366), ledge(1021, 356, 92, point(185, 0), 4),
       ground(1264, 596), ledge(1438, 318, 149)],
     entities: [...gems(400, 101, 144, 178), capsule('flight', 197), rescue('observer', 591, 308),
       capsule('blaster', 742, 308), enemy('storm-drone', 948, 40, 363, true),
@@ -165,7 +168,7 @@ export const levels: Level[] = [
     width: 2190, seconds: 80, spawn: point(56, 400),
     palette: ['#211a52', '#68398f', '#d0608d', '#392d70', '#654987', '#ffce8c', '#73fae3'],
     surfaces: [ground(0, 223), ground(223, 195, 400, 'belt'), ground(500, 273),
-      ground(773, 133, 400, 'ice'), ground(1133, 228, 312), ground(1448, 173, 375),
+      ground(773, 133, 400, 'ice'), ledge(981, 366, 88), ground(1133, 228, 312), ground(1448, 173, 375),
       ground(1621, 569, 400), ledge(589, 309, 125), ledge(1838, 302, 199)],
     entities: [...gems(400, 106, 157, 212), capsule('blaster', 267), block('barrier', 'escape-barrier', 364),
       ladder('escape-ladder', 599, 309), rescue('captain', 671, 309), entity('checkpoint', 'launch-flag', 751),
@@ -176,6 +179,8 @@ export const levels: Level[] = [
       exit(2092, 400, 'gateway-switch')],
   },
 ];
+
+export const levels = openings.map(expand);
 
 export function requiredRescues(level: Level) {
   return level.entities.filter(item => item.kind === 'rescue');

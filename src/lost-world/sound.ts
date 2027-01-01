@@ -4,6 +4,7 @@ const effects: Record<Cue, number[]> = {
   jump: [260, 440], gem: [740, 1120], pulse: [480, 190], transform: [220, 330, 660],
   discovery: [440, 554, 660, 880], rescue: [523, 784, 1047], failure: [420, 330, 226],
   victory: [392, 523, 659, 784, 1047], hit: [180, 95],
+  warning: [310, 390, 510], hostile: [280, 190], stun: [680, 420, 290], deflect: [820, 530],
 };
 
 export function createLostWorldSound() {
