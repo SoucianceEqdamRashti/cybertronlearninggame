@@ -1,4 +1,6 @@
 import { levels, requiredRescues } from './levels';
+import { paintCreature, paintDistrict } from './alien-art';
+import { isEnemy } from './encounters';
 import { blocks, body, countRescues, entityBox, travelingSurface, type Session } from './physics';
 import type { Avatar } from '../worlds';
 
@@ -204,6 +206,8 @@ export function paintWorld(c: Brush, game: Session, avatar: Avatar, camera: { x:
   const palette = game.level.palette;
   const [, , , dark, rock, light, glow] = palette;
   backdrop(c, width, height, palette, x, y, t, levels.indexOf(game.level));
+  const district = game.level.areas?.find(area => game.robot.x >= area.x && game.robot.x < area.end);
+  if (district) paintDistrict(c, district, camera, t);
   c.save();
   c.translate(-Math.round(x), -Math.round(y));
   for (const original of game.level.surfaces) {
@@ -213,7 +217,8 @@ export function paintWorld(c: Brush, game: Session, avatar: Avatar, camera: { x:
     rect(c, ink, p.x, p.y, p.w, p.h);
     rect(c, rock, p.x + 2, p.y + 3, p.w - 4, Math.min(20, p.h - 4));
     rect(c, rim, p.x, p.y, p.w, 3);
-    for (let bx = p.x + 6; bx < p.x + p.w - 8; bx += 16) {
+    const first = p.x + 6 + Math.max(0, Math.floor((x - p.x - 20) / 16)) * 16;
+    for (let bx = first; bx < Math.min(p.x + p.w - 8, x + width + 20); bx += 16) {
       const arrow = p.kind === 'belt' ? fold(bx - p.x + t * 44, Math.max(12, p.w - 14)) + p.x + 3 : bx;
       rect(c, dark, arrow, p.y + 5, 7, 3);
       if (p.h > 25) {
@@ -224,12 +229,26 @@ export function paintWorld(c: Brush, game: Session, avatar: Avatar, camera: { x:
   }
   const ready = countRescues(game) === requiredRescues(game.level).length;
   for (const item of game.level.entities) {
+    if (item.x + item.w + (item.range ?? 0) + 32 < x || item.x - (item.range ?? 0) - 32 > x + width) continue;
     const b = entityBox(item, game.elapsed);
     if (b.x + b.w + 25 < x || b.x - 25 > x + width || b.y + b.h < y - 25 || b.y > y + height) continue;
     const center = b.x + b.w / 2;
     const bottom = b.y + b.h;
     const collected = game.carried.has(item.id);
     const rescued = game.rescued.get(item.id);
+    if (isEnemy(item)) {
+      const attack = game.attacks.get(item.id);
+      const charging = attack && Number.isFinite(attack.fireAt) && attack.fireAt > game.elapsed;
+      paintCreature(c, item, game.elapsed, reduced, (game.disabled.get(item.id) ?? 0) > game.elapsed,
+        !!charging, charging ? attack.facing : undefined, game.wounds.has(item.id));
+      continue;
+    }
+    if (item.kind === 'repair' && (game.disabled.get(item.id) ?? 0) <= game.elapsed) {
+      rect(c, ink, center - 11, bottom - 24, 22, 21);
+      rect(c, '#458a87', center - 9, bottom - 22, 18, 17);
+      rect(c, '#c6ffee', center - 6, bottom - 15, 12, 4);
+      rect(c, '#c6ffee', center - 2, bottom - 19, 4, 12);
+    }
     if (item.kind === 'gem' && !collected) diamond(c, center, b.y + 11 + Math.sin(t * 5 + b.x) * 2, glow, '#efffff', 0.85);
     if (item.kind === 'key' && !collected) {
       rect(c, ink, center - 11, b.y + 4, 22, 15);
@@ -316,6 +335,11 @@ export function paintWorld(c: Brush, game: Session, avatar: Avatar, camera: { x:
   for (const pulse of game.pulses) {
     rect(c, '#5ef2f1', pulse.x - 9, pulse.y - 3, 14, 6);
     rect(c, '#edffff', pulse.x - 5, pulse.y - 1, 12, 2);
+  }
+  for (const pulse of game.hostile) {
+    rect(c, '#a84777', pulse.x - 9, pulse.y - 5, 18, 10);
+    rect(c, '#ff997a', pulse.x - 7, pulse.y - 3, 14, 6);
+    rect(c, '#fff0a1', pulse.x - 4, pulse.y - 1, 8, 2);
   }
   const p = game.robot;
   const pose = p.form === 'ship' ? 'ship' : p.form === 'duck' ? 'duck' :

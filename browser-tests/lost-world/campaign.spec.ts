@@ -1,12 +1,16 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { levels } from '../../src/lost-world/levels';
+import { go, navigate } from './route';
 
 type State = {
-  level: string; x: number; y: number; vx: number; vy: number; floor: boolean; elapsed: number;
-  timer: number; status: string; power: string | null; form: string; rescues: string[]; carried: string[];
+  level: string; x: number; y: number; vx: number; vy: number; floor: boolean; elapsed: number; distance: number;
+  timer: number; status: string; power: string | null; form: string; charge: number; rescues: string[]; carried: string[];
   secrets: string[]; disabled: string[]; checkpoint: { x: number }; recoveries: number;
   avatar: string; frameMs: number;
+  stuns: number; warnings: number; shotsFired: number;
 };
 const canvas = '.lw-canvas';
+const baseline = [1165, 1510, 1426, 1757, 1828, 1787, 2510, 2090, 2186, 2454, 2565];
 async function state(page: Page): Promise<State> {
   const value = await page.locator(canvas).getAttribute('data-state');
   if (!value) throw new Error('The game has not rendered a development frame.');
@@ -71,7 +75,7 @@ async function shot(page: Page, info: TestInfo, name: string) {
 }
 
 test('plays all eleven levels from the picker and saves campaign completion', async ({ page }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(1_200_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
@@ -88,12 +92,53 @@ test('plays all eleven levels from the picker and saves campaign completion', as
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 150));
   const p = new Pilot(page);
   const next = () => page.getByRole('button', { name: 'Next level', exact: true });
-  const results: { level: string; seconds: number; timeLeft: number }[] = [];
-  async function finish(gate: number) {
-    await p.interact(gate);
+  const results: { level: string; seconds: number; timeLeft: number; distance: number }[] = [];
+  async function finish(openingEnd: number) {
+    await p.walk(openingEnd);
+    const level = levels[results.length];
+    const gate = level.entities.find(item => item.kind === 'exit')!;
+    const goal = gate.x + gate.w / 2;
+    const fire = level.id !== 'crash' && level.id !== 'cavern';
+    const last = level.areas!.at(-1)!;
+    const withheld = level.id === 'crash' ? last.route.find(action =>
+      level.entities.some(item => item.id === action.link && item.kind === 'rescue')) : undefined;
+    for (const [index, area] of level.areas!.entries()) {
+      await test.step(area.title[0], async () => {
+        await navigate(p, area, fire, withheld, index === 1 ? () => shot(page, info, `${level.id}-expanded`) : undefined);
+        if (level.id === 'scrap' && index === 0) {
+          const guard = level.entities.find(item => item.id === 'area-1-guard-2050')!;
+          await go(p, guard.x - 267, false);
+          await p.tick(2250);
+          const encounter = await p.state();
+          expect(encounter.warnings).toBeGreaterThan(0);
+          expect(encounter.shotsFired).toBeGreaterThan(0);
+          await shot(page, info, 'hostile-pulse');
+          await page.clock.resume();
+          const intervals = await sampleFrames(page, 30);
+          await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 100));
+          expect(intervals[15]).toBeLessThan(42);
+          expect(intervals[27]).toBeLessThan(85);
+          await info.attach('scrapyard-real-frame-intervals', {
+            body: JSON.stringify(intervals), contentType: 'application/json',
+          });
+        }
+      });
+    }
+    if (withheld) {
+      await go(p, goal, false);
+      await p.tap('ArrowUp');
+      await expect(page.getByRole('status')).toHaveText('Find the remaining robots to open the gate.');
+      await navigate(p, { ...last, route: [withheld] }, false);
+    }
+    await go(p, goal, fire);
+    await p.tick(420);
+    await p.tap('ArrowUp');
     const end = await p.state();
     expect(end.status, JSON.stringify(end)).toBe('complete');
-    results.push({ level: end.level, seconds: +end.elapsed.toFixed(2), timeLeft: +end.timer.toFixed(2) });
+    expect(end.secrets.length).toBe(level.entities.filter(item => item.kind === 'secret').length);
+    expect(end.distance).toBeGreaterThanOrEqual(baseline[results.length] * 5);
+    if (fire) expect(end.stuns).toBeGreaterThan(0);
+    results.push({ level: end.level, seconds: +end.elapsed.toFixed(2), timeLeft: +end.timer.toFixed(2), distance: Math.round(end.distance) });
     await info.attach('time-' + end.level, { body: JSON.stringify(results.at(-1)), contentType: 'application/json' });
     if (end.level !== 'escape') {
       await p.tick(730);
@@ -296,20 +341,19 @@ test('plays all eleven levels from the picker and saves campaign completion', as
   await p.interact(699);
   await p.walk(1017);
   await p.jump(1150, 690);
-  await p.interact(1666);
-  await expect(page.getByRole('status')).toHaveText('Find the remaining robots to open the gate.');
+  await p.walk(1666);
   expect((await p.state()).carried).toContain('gem-491-400');
   expect((await p.state()).secrets).toEqual([]);
   await p.climb(1268, 321);
   await p.walk(1367);
   await p.interact(1417);
-  await p.interact(1666);
-  expect((await p.state()).status).toBe('complete');
+  await p.walk(1666);
+  expect((await p.state()).rescues).toContain('coder');
   expect(errors).toEqual([]);
 });
 
 test('pauses time, expires and retries from the real screen', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
   await page.setViewportSize({ width: 800, height: 480 });
   await page.clock.install();
   await open(page);
@@ -321,11 +365,11 @@ test('pauses time, expires and retries from the real screen', async ({ page }) =
   await p.tick(3000);
   expect((await state(page)).timer).toBe(frozen);
   await page.getByRole('button', { name: 'Resume', exact: true }).last().click({ force: true });
-  await p.tick(151_000);
+  await p.tick((levels[0].seconds + 1) * 1000);
   await expect(page.getByRole('heading', { name: 'Time’s up! Ready for another try?' })).toBeVisible();
   await page.getByRole('button', { name: 'Retry' }).click({ force: true });
   await p.tick(64);
-  expect((await state(page)).timer).toBeGreaterThan(149);
+  expect((await state(page)).timer).toBeGreaterThan(levels[0].seconds - 1);
   expect((await state(page)).rescues).toEqual([]);
 });
 
@@ -342,20 +386,24 @@ test('holds and releases keyboard input at real frame cadence', async ({ page })
   await expect.poll(async () => Math.abs((await state(page)).vx)).toBeLessThan(1);
   const after = await state(page);
   expect(after.elapsed - before.elapsed).toBeGreaterThan(0.65);
-  const pacing = await page.evaluate(async () => {
+  const pacing = await sampleFrames(page, 45);
+  expect(pacing[22]).toBeLessThan(34);
+  expect(pacing[40]).toBeLessThan(65);
+  expect((await state(page)).x).toBeCloseTo(after.x, 3);
+});
+
+function sampleFrames(page: Page, count: number) {
+  return page.evaluate(async count => {
     const samples: number[] = [];
     let previous = await new Promise<number>(requestAnimationFrame);
-    for (let i = 0; i < 45; i++) {
+    for (let i = 0; i < count; i++) {
       const now = await new Promise<number>(requestAnimationFrame);
       samples.push(now - previous);
       previous = now;
     }
     return samples.sort((a, b) => a - b);
-  });
-  expect(pacing[22]).toBeLessThan(34);
-  expect(pacing[40]).toBeLessThan(65);
-  expect((await state(page)).x).toBeCloseTo(after.x, 3);
-});
+  }, count);
+}
 
 test.describe('mobile', () => {
   test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });

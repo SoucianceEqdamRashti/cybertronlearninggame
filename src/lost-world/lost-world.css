@@ -57,6 +57,19 @@
   border-radius: 6px;
 }
 .lw-hint { top: 12px; }
+.lw-district {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  pointer-events: none;
+  background: #211a39ed;
+  color: #b7ffe8;
+  border: 1px solid #8e78ad;
+  border-radius: 4px;
+  padding: 5px 9px;
+  font: 700 clamp(11px, 1.6vw, 16px) monospace;
+}
+.lw-health { letter-spacing: 0.06em; }
 .lw-feedback { bottom: 13px; color: #a3f8dc; }
 .lw-panel {
   position: absolute;

@@ -10,12 +10,12 @@ import './lost-world.css';
 const strings = {
   'en-GB': {
     games: 'Game selection', levels: 'Expedition map', pause: 'Pause', resume: 'Resume',
-    mute: 'Mute effects', motion: 'Reduced motion', energy: 'Energon', robots: 'Robots', time: 'Time', power: 'Power',
+    mute: 'Mute effects', motion: 'Reduced motion', energy: 'Energon', robots: 'Robots', time: 'Time', power: 'Power', health: 'Health',
     none: 'Standard', charged: 'Charged', blaster: 'Blaster', shield: 'Shield', boost: 'High jump', flight: 'Flight',
     left: 'Move left', right: 'Move right', down: 'Crouch / fly down', up: 'Interact / climb / fly up', jump: 'Jump', shoot: 'Shoot',
     lesson: ['← → Move to a crystal', 'D Jump. Hold D to jump higher.', 'Find the robot, then press ↑ at the gate.'],
     shortLesson: ['Use ← → to reach a crystal', 'Tap Jump. Hold it to jump higher.', 'Find the robot and tap ↑ at the gate.'],
-    gate: 'Robot safe! Press ↑ at the gate.',
+    gate: 'Robot safe! Follow the trail to find the rest of the team.',
     controls: '← → Move · ↓ Crouch · ↑ Interact / Climb · D Jump · S Pulse',
     rescue: 'Find the remaining robots to open the gate.', switch: 'Find the switch to power the gate.',
     guardian: 'Bring the team together and I’ll let you through!', checkpoint: 'Checkpoint reached!', secret: 'Hidden chamber discovered!',
@@ -26,12 +26,12 @@ const strings = {
   },
   'sv-SE': {
     games: 'Spelval', levels: 'Expeditionskarta', pause: 'Pausa', resume: 'Fortsätt',
-    mute: 'Stäng av ljudeffekter', motion: 'Minskad rörelse', energy: 'Energon', robots: 'Robotar', time: 'Tid', power: 'Kraft',
+    mute: 'Stäng av ljudeffekter', motion: 'Minskad rörelse', energy: 'Energon', robots: 'Robotar', time: 'Tid', power: 'Kraft', health: 'Hälsa',
     none: 'Standard', charged: 'Laddad', blaster: 'Pulsvapen', shield: 'Sköld', boost: 'Höghopp', flight: 'Flygning',
     left: 'Gå åt vänster', right: 'Gå åt höger', down: 'Huka / flyg ned', up: 'Interagera / klättra / flyg upp', jump: 'Hoppa', shoot: 'Skjut',
     lesson: ['← → Gå fram till en kristall', 'D Hoppa. Håll inne D för att hoppa högre.', 'Hitta roboten och tryck ↑ vid porten.'],
     shortLesson: ['Använd ← → för att nå en kristall', 'Tryck på Hoppa. Håll inne för att hoppa högre.', 'Hitta roboten och tryck ↑ vid porten.'],
-    gate: 'Roboten är räddad! Tryck ↑ vid porten.',
+    gate: 'Roboten är räddad! Följ spåret för att hitta resten av laget.',
     controls: '← → Gå · ↓ Huka · ↑ Interagera / Klättra · D Hoppa · S Puls',
     rescue: 'Hitta de återstående robotarna för att öppna porten.', switch: 'Hitta brytaren som startar porten.',
     guardian: 'Samla laget så släpper jag förbi dig!', checkpoint: 'Kontrollpunkt nådd!', secret: 'Hemlig kammare upptäckt!',
@@ -45,6 +45,19 @@ const strings = {
 const keys: Record<string, Action | undefined> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'up', KeyD: 'jump', KeyS: 'shoot',
 };
+const fieldNotes = [
+  ['Follow the expedition’s Energon trail through the wreckage.', 'Följ expeditionens Energonspår genom vrakdelarna.'],
+  ['The crystals light up where the expedition passed.', 'Kristallerna lyser där expeditionen gick.'],
+  ['The cargo lifts still work. Wait for the platform to come back.', 'Lastliftarna fungerar. Vänta tills plattformen kommer tillbaka.'],
+  ['Watch for a light before a guard fires. You can jump over its pulse.', 'Se efter ljuset innan vakten skjuter. Du kan hoppa över pulsen.'],
+  ['The old weather crew left sheltered landing pads.', 'Den gamla vädergruppen lämnade skyddade landningsplatser.'],
+  ['The lab’s repair kits still have power.', 'Labbets reparationskit fungerar fortfarande.'],
+  ['The old catwalks rise above the moving heat vents.', 'De gamla gångbroarna går ovanför de rörliga värmeventilerna.'],
+  ['The side tunnels connect the old relay stations.', 'Sidogångarna förbinder de gamla relästationerna.'],
+  ['The weather team marked safe landing spots with green flags.', 'Vädergruppen märkte säkra landningsplatser med gröna flaggor.'],
+  ['A raised shield blocks pulses. Look for another way past.', 'En uppfälld sköld stoppar pulser. Leta efter en annan väg förbi.'],
+  ['The launch crew left one last trail to the gateway.', 'Uppskjutningslaget lämnade ett sista spår till porten.'],
+];
 
 export function createLostWorldView(root: HTMLElement, back: () => void, effects: () => number) {
   root.innerHTML = `
@@ -56,12 +69,14 @@ export function createLostWorldView(root: HTMLElement, back: () => void, effects
     </header>
     <div class="lw-hud" hidden>
       <div><span class="lw-energy-label"></span><meter class="lw-energy" min="0" max="7"></meter></div>
+      <div><span class="lw-health-label"></span><strong class="lw-health"></strong></div>
       <div><span class="lw-rescue-label"></span><strong class="lw-rescues"></strong></div>
       <div><span class="lw-time-label"></span><strong class="lw-clock"></strong></div>
       <div><span class="lw-power-label"></span><strong class="lw-power"></strong><progress class="lw-fuel" max="1" hidden></progress></div>
     </div>
     <div class="lw-stage">
       <canvas class="lw-canvas" tabindex="0"></canvas>
+      <div class="lw-district" hidden></div>
       <div class="lw-hint" hidden></div>
       <div class="lw-feedback" role="status" hidden></div>
       <div class="lw-panel" hidden></div>
@@ -79,6 +94,7 @@ export function createLostWorldView(root: HTMLElement, back: () => void, effects
   const panel = find('.lw-panel');
   const hud = find('.lw-hud');
   const hint = find('.lw-hint');
+  const district = find('.lw-district');
   const notice = find('.lw-feedback');
   const touch = find('.lw-controls');
   const mute = find<HTMLInputElement>('.lw-mute');
@@ -139,6 +155,7 @@ export function createLostWorldView(root: HTMLElement, back: () => void, effects
     paused = false;
     clearInput();
     hud.hidden = touch.hidden = pause.hidden = map.hidden = hint.hidden = notice.hidden = true;
+    district.hidden = true;
     setTitle(copy.levels);
     const list = document.createElement('div');
     list.className = 'lw-levels';
@@ -215,6 +232,7 @@ export function createLostWorldView(root: HTMLElement, back: () => void, effects
       if (element.textContent !== value) element.textContent = value;
     }
     update('.lw-clock', clock(game.time));
+    update('.lw-health', '♥'.repeat(game.robot.hearts) + '♡'.repeat(2 - game.robot.hearts));
     update('.lw-rescues', `${countRescues(game)}/${requiredRescues(game.level).length}`);
     update('.lw-power', game.power ? copy[game.power] : game.energy >= 4 ? copy.charged : copy.none);
     const fuel = find<HTMLProgressElement>('.lw-fuel');
@@ -222,11 +240,16 @@ export function createLostWorldView(root: HTMLElement, back: () => void, effects
     fuel.value = game.power ? game.charge / powerSeconds[game.power] : 0;
     fuel.setAttribute('aria-label', copy.power);
     const lesson = game.level === levels[0] && game.elapsed < 25;
-    hint.hidden = screen !== 'level' || paused || (!lesson && game.elapsed > 6);
+    const area = game.level.areas?.find(area => game.robot.x >= area.x && game.robot.x < area.end);
+    district.hidden = !area;
+    if (area) update('.lw-district', area.title[languageIndex]);
+    const fieldNote = area && area === game.level.areas?.[0] && game.robot.x < area.x + 185 ?
+      fieldNotes[levels.indexOf(game.level)][languageIndex] : undefined;
+    hint.hidden = screen !== 'level' || paused || (!fieldNote && (!!area || !lesson && game.elapsed > 6));
     if (!hint.hidden) {
       const tutorial = touchDevice.matches ? copy.shortLesson : copy.lesson;
       const instruction = game.rescued.size > 0 ? copy.gate : tutorial[game.energy === 0 ? 0 : game.visited.has('jump') ? 2 : 1];
-      update('.lw-hint', lesson ? instruction : game.level.briefing[languageIndex]);
+      update('.lw-hint', fieldNote ?? (lesson ? instruction : game.level.briefing[languageIndex]));
     }
     const message = game.power === 'flight' && game.charge < 2.4 ? copy.fuel :
       game.feedback > 0 && game.message ? copy[game.message] : '';
@@ -331,9 +354,12 @@ export function createLostWorldView(root: HTMLElement, back: () => void, effects
     paintWorld(paint, game, avatar, camera, reduced, ending);
     if (import.meta.env.DEV) {
       canvas.dataset.state = JSON.stringify({
+        distance: game.distance,
         level: game.level.id, x: game.robot.x, y: game.robot.y, vx: game.robot.vx, vy: game.robot.vy,
         floor: !!game.robot.floor, timer: game.time, elapsed: game.elapsed, status: game.status, enabled: !paused,
         energy: game.energy, power: game.power, form: game.robot.form, charge: game.charge,
+        hearts: game.robot.hearts, hurt: game.robot.hurt, hostile: game.hostile.length,
+        stuns: game.stuns, warnings: game.warnings, shotsFired: game.shotsFired,
         rescues: [...game.rescued.keys()], secrets: [...game.secrets], carried: [...game.carried],
         disabled: [...game.disabled].filter(([, until]) => until > game.elapsed).map(([id]) => id),
         checkpoint: game.checkpoint, recoveries: game.recoveries, downtime: game.downtime,
@@ -352,6 +378,7 @@ export function createLostWorldView(root: HTMLElement, back: () => void, effects
       find('.lw-back').textContent = '‹ ' + copy.games;
       map.textContent = copy.levels;
       find('.lw-energy-label').textContent = copy.energy;
+      find('.lw-health-label').textContent = copy.health;
       find('.lw-rescue-label').textContent = copy.robots;
       find('.lw-time-label').textContent = copy.time;
       find('.lw-power-label').textContent = copy.power;
