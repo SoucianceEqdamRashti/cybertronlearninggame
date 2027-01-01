@@ -8,6 +8,7 @@ type State = {
   secrets: string[]; disabled: string[]; checkpoint: { x: number }; recoveries: number;
   avatar: string; frameMs: number;
   stuns: number; warnings: number; shotsFired: number;
+  squadPeak: number; squadShots: number; rushes: number; relayBlocks: number;
 };
 const canvas = '.lw-canvas';
 const baseline = [1165, 1510, 1426, 1757, 1828, 1787, 2510, 2090, 2186, 2454, 2565];
@@ -122,6 +123,9 @@ test('plays all eleven levels from the picker and saves campaign completion', as
             body: JSON.stringify(intervals), contentType: 'application/json',
           });
         }
+        if (level.id === 'storm' && area === last) {
+          await shot(page, info, 'storm-citadel-squad');
+        }
       });
     }
     if (withheld) {
@@ -138,6 +142,16 @@ test('plays all eleven levels from the picker and saves campaign completion', as
     expect(end.secrets.length).toBe(level.entities.filter(item => item.kind === 'secret').length);
     expect(end.distance).toBeGreaterThanOrEqual(baseline[results.length] * 5);
     if (fire) expect(end.stuns).toBeGreaterThan(0);
+    if (results.length >= 3) {
+      expect(end.squadPeak).toBeGreaterThanOrEqual(results.length >= 6 ? 3 : 2);
+      expect(end.squadShots).toBeGreaterThan(0);
+      await info.attach(`combat-${level.id}`, {
+        body: JSON.stringify({ squadPeak: end.squadPeak, shots: end.squadShots, rushes: end.rushes, blocked: end.relayBlocks }),
+        contentType: 'application/json',
+      });
+    } else {
+      expect(end.squadPeak).toBe(0);
+    }
     results.push({ level: end.level, seconds: +end.elapsed.toFixed(2), timeLeft: +end.timer.toFixed(2), distance: Math.round(end.distance) });
     await info.attach('time-' + end.level, { body: JSON.stringify(results.at(-1)), contentType: 'application/json' });
     if (end.level !== 'escape') {

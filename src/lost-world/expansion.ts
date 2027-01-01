@@ -1,4 +1,5 @@
 import { encounter, type Species } from './encounters';
+import { formations } from './formations';
 import type { Entity, Level, Power, Surface } from './levels';
 
 export type Theme = 'wild' | 'cave' | 'workshop' | 'ice' | 'sky' | 'heat' | 'relay' | 'ruin' | 'launch';
@@ -202,8 +203,21 @@ function addArea(level: Level, offset: number, area: AreaDesign, areaIndex: numb
   if (area.kit) level.entities.push(object('capsule', id('kit', 172), local(172), floorAt(172), { power: area.kit }));
   const ledge = (x: number, y: number, w: number, travel?: { x: number; y: number }) =>
     level.surfaces.push({ x: local(x), y, w, h: 10, kind: 'ledge', ...(travel && { travel, period: 4.2 }) });
-  const foes = area.guests.map(([x, kind, range]) =>
-    encounter(id(kind, x), kind, local(x), floorAt(x) - (kind === 'hover' ? 46 : 0), range));
+  const placeFoe = (x: number, kind: Species, range?: number) => encounter(id(kind, x), kind, local(x),
+    floorAt(x) - (kind === 'hover' || kind === 'kite' ? 46 : 0), range);
+  const foes = area.guests.map(([x, kind, range]) => placeFoe(x, kind, range));
+  for (const [district, x, ...wingmates] of formations[level.id] ?? []) {
+    if (district !== areaIndex) continue;
+    const squad = id('squad', x);
+    const lead = foes.find(foe => foe.x === local(x));
+    if (!lead) throw new Error(`Missing encounter lead ${squad} in ${level.id}`);
+    lead.squad = squad;
+    for (const wingmate of wingmates) {
+      if (!wingmate) continue;
+      const [shift, species, range] = wingmate;
+      foes.push({ ...placeFoe(x + shift, species, range), squad });
+    }
+  }
   const clearCheckpoint = (center: number) => foes.every(foe =>
     local(center) < foe.x - (foe.range ?? 0) - 25 || local(center) > foe.x + foe.w + (foe.range ?? 0) + 25);
 
