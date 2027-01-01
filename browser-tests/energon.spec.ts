@@ -114,7 +114,10 @@ test('desktop plays the maze and both Rescue outcomes with the same settings on 
   await leaveOneWord(page, 'en-GB', 'normal', 'APPLE');
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
-  await expect(page.locator('#choices canvas')).toHaveCount(4);
+  await expect(page.locator('#choices canvas')).toHaveCount(5);
+  await expect(page.locator('#choices [data-game]')).toHaveText([
+    'Maze', 'Energon Rescue', 'Robot Pet Rescue', 'Cybertron Robo Café', 'Cybertron: Lost World',
+  ]);
   await page.screenshot({ path: testInfo.outputPath('desktop-picker.png') });
   await page.getByRole('button', { name: 'Maze', exact: true }).click();
   await page.getByRole('button', { name: 'Normal', exact: true }).click();

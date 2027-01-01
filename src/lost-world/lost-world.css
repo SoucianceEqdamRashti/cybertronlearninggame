@@ -1,0 +1,96 @@
+#lost-world {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  background: #17152e;
+  color: #fbf0e2;
+  overflow: hidden;
+  --lw-line: #62508d;
+  --lw-accent: #87f1d7;
+}
+#lost-world button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--lw-line);
+  border-radius: 6px;
+  background: #2e254b;
+  color: inherit;
+  font: inherit;
+  font-weight: 720;
+  line-height: 1.1;
+}
+#lost-world button:focus-visible, .lw-canvas:focus-visible, #lost-world input:focus-visible {
+  outline: 2px solid #fff3a7;
+  outline-offset: -2px;
+}
+#lost-world button:hover:not(:disabled) { background: #46376c; }
+#lost-world button:disabled { opacity: .48; }
+.lw-top, .lw-hud, #lost-world footer { display: flex; align-items: center; padding: 6px clamp(8px, 2vw, 36px); gap: 12px; }
+.lw-top { border-bottom: 1px solid var(--lw-line); min-width: 0; }
+.lw-heading { flex: 1; min-width: 0; }
+.lw-heading small { display: block; color: var(--lw-accent); font: 700 clamp(9px, 1.1vw, 13px) monospace; letter-spacing: .12em; }
+#lost-world-title { font-size: clamp(16px, 2.55vw, 31px); text-align: left; margin: 0; line-height: 1.12; color: inherit; }
+.lw-hud { justify-content: space-between; background: #241e3d; font: 700 clamp(11px, 2.1vw, 17px) monospace; }
+.lw-hud div { min-width: 0; display: flex; align-items: center; gap: 7px; }
+.lw-hud span { color: #e0d4f4; }
+.lw-hud strong { color: #fff3ac; white-space: nowrap; }
+.lw-energy, .lw-fuel { width: clamp(29px, 11vw, 140px); height: 12px; accent-color: var(--lw-accent); }
+.lw-energy::-webkit-meter-optimum-value { background: #65e9c7; }
+.lw-stage { position: relative; min-height: 0; grid-row: 3; overflow: hidden; }
+.lw-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+.lw-hint, .lw-feedback {
+  position: absolute;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  text-align: center;
+  font-size: clamp(12px, 1.7vw, 19px);
+  font-weight: 750;
+  background: #201835ee;
+  border: 1px solid #a68ac3;
+  color: #fff3b7;
+  border-radius: 6px;
+}
+.lw-hint { top: 12px; }
+.lw-feedback { bottom: 13px; color: #a3f8dc; }
+.lw-panel {
+  position: absolute;
+  width: min(94%, 690px);
+  max-height: 92%;
+  overflow: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  padding: clamp(10px, 3vw, 30px);
+  border: 2px solid #9a7eba;
+  background: #211a39f5;
+  box-shadow: 0 0 0 4px #312553ba, 0 10px 24px #100f2288;
+  border-radius: 10px;
+}
+.lw-panel h2 { color: #fff2aa; margin: 0 0 10px; }
+.lw-panel p { margin: 0 0 12px; }
+.lw-panel > button { margin: 4px; }
+.lw-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+#lost-world .lw-levels button { text-align: left; }
+.lw-controls { display: none; grid-row: 4; }
+#lost-world footer { grid-row: 5; justify-content: flex-end; flex-wrap: wrap; font-size: clamp(11px, 1.65vw, 15px); }
+#lost-world footer label { display: inline-flex; gap: 5px; align-items: center; }
+.lw-keys { margin-right: auto; color: #e0d4f4; }
+@media (max-width: 700px), (pointer: coarse) {
+  .lw-controls { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; padding: 5px 8px; }
+  #lost-world .lw-controls button { min-height: 45px; touch-action: none; padding: 2px; }
+  .lw-keys { display: none; }
+}
+@media (max-width: 600px) {
+  .lw-top, .lw-hud, #lost-world footer { gap: 5px; }
+  #lost-world .lw-top button { font-size: 11px; padding: 3px 5px; }
+  .lw-hud div { display: grid; gap: 1px; }
+  .lw-levels { grid-template-columns: 1fr; }
+  .lw-fuel { max-width: 75px; }
+}

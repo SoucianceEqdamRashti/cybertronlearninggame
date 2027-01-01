@@ -9,6 +9,7 @@ import { createRescueView } from './energon/view';
 import { createRescueSound } from './energon/sound';
 import { createPetRescueView } from './pet-rescue/view';
 import { createCafeView } from './robo-cafe/view';
+import { createLostWorldView } from './lost-world/view';
 import { gamePickerCopy } from './game-cards';
 import type { AudioLevels } from './local-save';
 import { locales, type Language } from './locale';
@@ -663,6 +664,7 @@ const rescueSound = createRescueSound();
 const rescue = createRescueView(document.querySelector<HTMLElement>('#energon')!, returnToGames, rescueSound);
 const petRescue = createPetRescueView(document.querySelector<HTMLElement>('#pet-rescue')!, returnToGames, rescueSound);
 const cafe = createCafeView(document.querySelector<HTMLElement>('#robo-cafe')!, returnToGames, () => audioLevels.effects);
+const lostWorld = createLostWorldView(document.querySelector<HTMLElement>('#lost-world')!, returnToGames, () => audioLevels.effects);
 const alternateGames = { energon: rescue, pet: petRescue };
 let mazeChoice: (Choice & { language: Language }) | undefined;
 
@@ -707,6 +709,7 @@ const picker = onboarding(campaign.state, (game, language, choice) => {
     picker.hide();
     const form = choice.avatar === 'repair' ? campaign.state.form : 'standard';
     if (game === 'cafe') cafe.show(language, choice.speed, choice.avatar, form, choice.cafeChef);
+    else if (game === 'lost-world') lostWorld.show(language, choice.avatar);
     else alternateGames[game].show(language, choice.speed, choice.avatar, form);
   }
 }, source => {
@@ -719,6 +722,7 @@ function returnToGames() {
   rescue.hide();
   petRescue.hide();
   cafe.hide();
+  lostWorld.hide();
   settings.open = false;
   clearMovementInput();
   musicOutput.stop(false);

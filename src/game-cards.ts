@@ -1,18 +1,20 @@
 import { createLaunchpadArt, createShipArt } from './energon/launch-art';
 import { petCardArt } from './pet-rescue/art';
 import { cafeCardArt } from './robo-cafe/art';
+import { lostWorldCard } from './lost-world/art';
 import { portrait } from './sprite-art';
 import { worlds, type Avatar, type Form } from './worlds';
 
-export const gameChoices = ['maze', 'energon', 'pet', 'cafe'] as const;
+export const gameChoices = ['maze', 'energon', 'pet', 'cafe', 'lost-world'] as const;
 export type GameChoice = typeof gameChoices[number];
 
 export const gamePickerCopy = {
-  'en-GB': { title: 'Choose a game', back: 'Game selection', maze: 'Maze', energon: 'Energon Rescue', pet: 'Robot Pet Rescue', cafe: 'Cybertron Robo Café' },
-  'sv-SE': { title: 'Välj ett spel', back: 'Spelval', maze: 'Labyrint', energon: 'Energonräddningen', pet: 'Robotdjursräddningen', cafe: 'Robotkaféet' },
+  'en-GB': { title: 'Choose a game', back: 'Game selection', maze: 'Maze', energon: 'Energon Rescue', pet: 'Robot Pet Rescue', cafe: 'Cybertron Robo Café', 'lost-world': 'Cybertron: Lost World' },
+  'sv-SE': { title: 'Välj ett spel', back: 'Spelval', maze: 'Labyrint', energon: 'Energonräddningen', pet: 'Robotdjursräddningen', cafe: 'Robotkaféet', 'lost-world': 'Cybertron: Lost World' },
 };
 
 export function gameCardArt(game: GameChoice, avatar: Avatar, form: Form) {
+  if (game === 'lost-world') return lostWorldCard(avatar);
   const hero = portrait(avatar, form);
   if (game === 'pet') return petCardArt(hero);
   if (game === 'cafe') return cafeCardArt(hero);
